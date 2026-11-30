@@ -42,7 +42,10 @@ doc_events = {
 	},
 	"BOM": {
 		"on_cancel": "textile.overrides.bom_hooks.on_bom_cancel",
-	}
+	},
+	"File": {
+		"on_update": "textile.overrides.file_hooks.drop_rotated_image_on_privacy_change",
+	},
 }
 
 override_doctype_class = {
