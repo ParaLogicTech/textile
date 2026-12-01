@@ -8,6 +8,7 @@ from frappe.model.mapper import get_mapped_doc
 from frappe.desk.notifications import clear_doctype_notifications
 from textile.fabric_printing.doctype.print_process_rule.print_process_rule import get_print_process_values, get_applicable_papers
 from textile.utils import validate_textile_item, get_textile_conversion_factors, printing_components
+from textile.rotated_image import get_file_id
 from textile.controllers.textile_order import TextileOrder
 from erpnext.setup.doctype.item_default_rule.item_default_rule import get_item_default_values
 from erpnext.stock.get_item_details import get_default_cost_center, get_default_rejected_warehouse
@@ -1548,7 +1549,7 @@ def make_customer_fabric_stock_entry(source_name, target_doc=None):
 
 @frappe.whitelist()
 def get_image_details(image_url, throw_not_found=True):
-	doc_name = frappe.get_value('File', filters={'file_url': image_url})
+	doc_name = get_file_id(image_url)
 
 	if not doc_name:
 		frappe.throw(_("File {0} not found").format(image_url))
