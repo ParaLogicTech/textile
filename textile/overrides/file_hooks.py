@@ -19,5 +19,8 @@ def drop_rotated_image_on_privacy_change(doc, method=None):
 
 
 def rotated_image_in_use(rotated_image):
-	# the database compares text without case, but names that differ only in case are different files
-	return rotated_image in frappe.get_all("File", filters={"rotated_image": rotated_image}, pluck="rotated_image")
+	# binary: the database compares text without case, but names that differ only in case are different files
+	return bool(frappe.db.sql(
+		"select name from `tabFile` where rotated_image = %(url)s and binary rotated_image = %(url)s limit 1",
+		{"url": rotated_image},
+	))
