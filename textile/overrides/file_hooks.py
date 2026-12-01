@@ -14,5 +14,13 @@ def drop_rotated_image_on_privacy_change(doc, method=None):
 	rotated_image = doc.rotated_image
 	doc.db_set("rotated_image", None, update_modified=False)
 
-	if not frappe.db.exists("File", {"rotated_image": rotated_image}):
+	if not rotated_image_in_use(rotated_image):
 		frappe.db.after_commit.add(lambda: delete_file(rotated_image))
+
+
+def rotated_image_in_use(rotated_image):
+	# binary: the database compares text without case, but names that differ only in case are different files
+	return bool(frappe.db.sql(
+		"select name from `tabFile` where rotated_image = %(url)s and binary rotated_image = %(url)s limit 1",
+		{"url": rotated_image},
+	))
