@@ -168,7 +168,7 @@ class TextileOrder(TransactionBase):
 		if not (fabric_item and fabric_warehouse):
 			return 0
 
-		bin_details = get_bin_details(fabric_item, fabric_warehouse)
+		bin_details = get_bin_details(fabric_item, fabric_warehouse, ignore_permissions=True)
 		return flt(bin_details.get("actual_qty"))
 
 	@staticmethod
