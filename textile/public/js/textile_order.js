@@ -74,4 +74,74 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 			refresh_field("delivery_date", d.name, "items");
 		}
 	}
+
+	setup_reassign_customer_button() {
+		let doc = this.frm.doc;
+		if (doc.docstatus != 1 || doc.status == "Closed" || flt(doc.per_delivered)) {
+			return;
+		}
+		if (!doc.__onload?.can_reassign_customer || !frappe.model.can_write(doc.doctype)) {
+			return;
+		}
+
+		this.frm.add_custom_button(__("Reassign") + " " + __("Customer"), () => {
+			this.reassign_customer();
+		}, __("Reassign"));
+	}
+
+	reassign_customer() {
+		this.frm.check_if_unsaved();
+
+		let dialog = new frappe.ui.Dialog({
+			title: __("Reassign Customer"),
+			no_submit_on_enter: true,
+			fields: [
+				{
+					fieldtype: "Link",
+					label: __("New Customer"),
+					fieldname: "customer",
+					reqd: 1,
+					options: "Customer",
+					onchange: () => {
+						let customer = dialog.get_value("customer");
+						if (customer) {
+							frappe.db.get_value("Customer", customer, "customer_name", (r) => {
+								if (r) {
+									dialog.set_value("customer_name", r.customer_name);
+								}
+							});
+						} else {
+							dialog.set_value("customer_name", null);
+						}
+					},
+				},
+				{
+					fieldtype: "Data",
+					label: __("Customer Name"),
+					fieldname: "customer_name",
+					read_only: 1,
+				},
+			],
+		});
+
+		dialog.set_primary_action(__("Reassign"), () => {
+			let values = dialog.get_values();
+			return frappe.call({
+				method: "textile.controllers.textile_order.reassign_customer",
+				args: {
+					doctype: this.frm.doc.doctype,
+					name: this.frm.doc.name,
+					customer: values.customer,
+				},
+				callback: (r) => {
+					if (!r.exc) {
+						dialog.hide();
+						this.frm.reload_doc();
+					}
+				},
+			});
+		});
+
+		dialog.show();
+	}
 }

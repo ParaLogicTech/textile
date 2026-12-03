@@ -7,9 +7,16 @@ from textile.utils import validate_textile_item, gsm_to_grams
 from erpnext.selling.doctype.customer.customer import is_internal_company_customer
 from erpnext.stock.get_item_details import get_bin_details, is_item_uom_convertible
 from erpnext.stock.doctype.batch.batch import validate_batch_no
+from frappe.model.document import get_controller
+from frappe.model.utils import get_fetch_values
 
 
 class TextileOrder(TransactionBase):
+	# Set by order classes that allow reassigning their customer: the field that links other documents to the
+	# order, and the settings DocType that holds the role allowed to reassign
+	customer_reassignment_link_field = None
+	customer_reassignment_settings = None
+
 	def set_fabric_title(self, fabric_material, qty):
 		fabric_material_abbr = None
 		if fabric_material:
@@ -138,10 +145,24 @@ class TextileOrder(TransactionBase):
 						fabric_label, frappe.bold(self.fabric_item)
 					))
 
-				if item_details.customer != self.customer:
+				if item_details.customer != self.customer and self.has_fabric_or_customer_changed(fabric_field):
 					frappe.throw(_("Customer Provided {0} {1} does not belong to Customer {2}").format(
 						fabric_label, frappe.bold(fabric_item), frappe.bold(self.customer)
 					))
+
+	def has_fabric_or_customer_changed(self, fabric_field):
+		# A reassigned order keeps the previous customer's provided fabric, so the fabric's customer is only
+		# checked when the fabric or the customer is set or changed
+		previous = self.get_doc_before_save()
+		if not previous:
+			previous_name = self.name if not self.is_new() else self.get("amended_from")
+			if previous_name:
+				previous = frappe.db.get_value(self.doctype, previous_name, [fabric_field, "customer"], as_dict=1)
+
+		if not previous:
+			return True
+
+		return previous.get(fabric_field) != self.get(fabric_field) or previous.get("customer") != self.customer
 
 	def get_fabric_stock_qty(self, fabric_item, fabric_warehouse):
 		if not (fabric_item and fabric_warehouse):
@@ -282,3 +303,254 @@ class TextileOrder(TransactionBase):
 			progress_data["operations"].append(row)
 
 		return progress_data
+
+	def set_customer_reassignment_onload(self):
+		self.set_onload("can_reassign_customer", self.can_reassign_customer())
+
+	def can_reassign_customer(self):
+		if not self.customer_reassignment_link_field or not self.customer_reassignment_settings:
+			return False
+
+		allowed_role = frappe.db.get_single_value(self.customer_reassignment_settings, "role_allowed_to_reassign_customer")
+		return bool(not allowed_role or allowed_role in frappe.get_roles())
+
+	def reassign_customer(self, customer):
+		self.check_permission("write")
+		if not self.can_reassign_customer():
+			frappe.throw(_("You do not have permission to reassign customer"))
+
+		if self.docstatus != 1:
+			frappe.throw(_("{0} is not submitted").format(frappe.get_desk_link(self.doctype, self.name)))
+		if self.customer == customer:
+			frappe.throw(_("Please select a different customer to reassign"))
+
+		validate_party_frozen_disabled("Customer", customer)
+
+		# Status and delivery logic depend on whether the customer is internal, so it cannot change
+		if cint(is_internal_company_customer(customer, self.company)) != cint(self.get("is_internal_customer")):
+			if self.get("is_internal_customer"):
+				frappe.throw(_("Cannot reassign to an external customer because the {0} is for an internal customer").format(
+					_(self.doctype),
+				))
+			else:
+				frappe.throw(_("Cannot reassign to an internal customer because the {0} is for an external customer").format(
+					_(self.doctype),
+				))
+
+		linked_documents = self.get_documents_for_customer_reassignment()
+		self.validate_customer_reassignment(linked_documents)
+
+		self._doc_before_save = frappe.get_doc(self.as_dict())
+		self.customer = customer
+		self.update(get_fetch_values(self.doctype, "customer", customer))
+		self.set_title()
+		save_reassigned_customer(self)
+
+		for doctype, names in linked_documents.items():
+			for name in names:
+				linked_doc = frappe.get_doc(doctype, name, for_update=True)
+				linked_doc._doc_before_save = frappe.get_doc(linked_doc.as_dict())
+				self.set_reassigned_customer(linked_doc, customer)
+				save_reassigned_customer(linked_doc)
+
+		frappe.msgprint(_("Customer reassigned successfully."))
+
+	def get_documents_for_customer_reassignment(self):
+		link_field = self.customer_reassignment_link_field
+		out = {}
+
+		out["Quotation"] = self.get_quotations_for_customer_reassignment()
+
+		for doctype in ("Sales Order", "Delivery Note", "Packing Slip"):
+			out[doctype] = frappe.get_all(f"{doctype} Item", filters={
+				link_field: self.name,
+				"docstatus": 0 if doctype == "Delivery Note" else ["<", 2],
+			}, pluck="parent", distinct=True)
+
+		work_orders = self.get_work_orders_for_customer_reassignment()
+		out["Work Order"] = work_orders
+
+		if work_orders:
+			packing_slips = frappe.get_all("Packing Slip Item", filters={
+				"work_order": ["in", work_orders],
+				"docstatus": ["<", 2],
+			}, pluck="parent", distinct=True)
+			out["Packing Slip"] += [name for name in packing_slips if name not in out["Packing Slip"]]
+
+		# Stock Entries keep a customer only for customer provided material
+		stock_entry_filters = {"docstatus": ["<", 2], "customer": ["is", "set"]}
+		out["Stock Entry"] = frappe.get_all("Stock Entry", filters={
+			**stock_entry_filters,
+			link_field: self.name,
+		}, pluck="name")
+
+		if work_orders:
+			stock_entries = frappe.get_all("Stock Entry", filters={
+				**stock_entry_filters,
+				"work_order": ["in", work_orders],
+			}, pluck="name")
+			out["Stock Entry"] += [name for name in stock_entries if name not in out["Stock Entry"]]
+
+		out["Pick List"] = frappe.get_all("Pick List", filters={
+			"work_order": ["in", work_orders],
+			"docstatus": ["<", 2],
+			"customer": ["is", "set"],
+		}, pluck="name") if work_orders else []
+
+		return out
+
+	def get_quotations_for_customer_reassignment(self):
+		quotations = list({d.quotation for d in self.get("items") or [] if d.get("quotation")})
+		if not quotations:
+			return []
+
+		return frappe.get_all("Quotation", filters={
+			"name": ["in", quotations],
+			"quotation_to": "Customer",
+			"docstatus": ["<", 2],
+		}, pluck="name")
+
+	def get_work_orders_for_customer_reassignment(self):
+		work_orders = frappe.get_all("Work Order", filters={
+			self.customer_reassignment_link_field: self.name,
+			"docstatus": ["<", 2],
+		}, pluck="name")
+
+		parent_work_orders = work_orders
+		while parent_work_orders:
+			child_work_orders = frappe.get_all("Work Order", filters={
+				"parent_work_order": ["in", parent_work_orders],
+				"name": ["not in", work_orders],
+				"docstatus": ["<", 2],
+			}, pluck="name")
+
+			work_orders += child_work_orders
+			parent_work_orders = child_work_orders
+
+		return work_orders
+
+	def validate_customer_reassignment(self, linked_documents):
+		link_field = self.customer_reassignment_link_field
+
+		delivery_notes = frappe.get_all("Delivery Note Item", filters={
+			link_field: self.name,
+			"docstatus": 1,
+		}, pluck="parent", distinct=True)
+		if delivery_notes:
+			frappe.throw(_("Cannot reassign customer because submitted Delivery Note already exists: {0}").format(
+				", ".join(frappe.get_desk_link("Delivery Note", name) for name in delivery_notes),
+			))
+
+		sales_orders = linked_documents.get("Sales Order") or []
+		for doctype in ("Sales Invoice", "Proforma Invoice"):
+			invoices = set()
+			if sales_orders:
+				invoices.update(frappe.get_all(f"{doctype} Item", filters={
+					"sales_order": ["in", sales_orders],
+					"docstatus": ["<", 2],
+				}, pluck="parent", distinct=True))
+			if doctype == "Sales Invoice":
+				invoices.update(frappe.get_all("Sales Invoice Item", filters={
+					link_field: self.name,
+					"docstatus": ["<", 2],
+				}, pluck="parent", distinct=True))
+
+			if invoices:
+				frappe.throw(_("Cannot reassign customer because {0} already exists: {1}").format(
+					_(doctype),
+					", ".join(frappe.get_desk_link(doctype, name) for name in sorted(invoices)),
+				))
+
+		# Changing the customer of a document shared with another order would move that order's rows too
+		for doctype in ("Sales Order", "Delivery Note", "Packing Slip"):
+			names = linked_documents.get(doctype)
+			if not names:
+				continue
+
+			shared_with = frappe.get_all(f"{doctype} Item", filters=[
+				["parent", "in", names],
+				[link_field, "is", "set"],
+				[link_field, "!=", self.name],
+			], fields=["parent", f"{link_field} as other_order"], distinct=True)
+
+			if shared_with:
+				frappe.throw(_("Cannot reassign customer because {0} also has items of {1}").format(
+					frappe.get_desk_link(doctype, shared_with[0].parent),
+					frappe.get_desk_link(self.doctype, shared_with[0].other_order),
+				))
+
+		quotations = linked_documents.get("Quotation")
+		if quotations:
+			other_order = frappe.get_all(self.meta.get_field("items").options, filters={
+				"quotation": ["in", quotations],
+				"parent": ["!=", self.name],
+				"docstatus": ["<", 2],
+			}, fields=["parent", "quotation"], limit=1)
+			if other_order:
+				frappe.throw(_("Cannot reassign customer because {0} is also used in {1}").format(
+					frappe.get_desk_link("Quotation", other_order[0].quotation),
+					frappe.get_desk_link(self.doctype, other_order[0].parent),
+				))
+
+			other_sales_order = frappe.get_all("Sales Order Item", filters=[
+				["quotation", "in", quotations],
+				["parent", "not in", sales_orders or [""]],
+				["docstatus", "<", 2],
+			], fields=["parent", "quotation"], limit=1)
+			if other_sales_order:
+				frappe.throw(_("Cannot reassign customer because {0} is also used in {1}").format(
+					frappe.get_desk_link("Quotation", other_sales_order[0].quotation),
+					frappe.get_desk_link("Sales Order", other_sales_order[0].parent),
+				))
+
+	def set_reassigned_customer(self, doc, customer):
+		if doc.doctype in ("Quotation", "Sales Order", "Delivery Note"):
+			party_field = "party_name" if doc.doctype == "Quotation" else "customer"
+			if doc.get("bill_to") and doc.bill_to == doc.get(party_field):
+				doc.bill_to = customer
+
+			doc.set(party_field, customer)
+			doc.customer_address = None
+			doc.contact_person = None
+
+			doc.set_missing_lead_customer_details()
+			doc.set_party_account()
+			doc.set_title()
+
+		elif doc.doctype == "Packing Slip":
+			doc.customer = customer
+			doc.update(get_fetch_values(doc.doctype, "customer", customer))
+			doc.set_title()
+
+		elif doc.doctype == "Work Order":
+			doc.customer = customer
+			doc.update(get_fetch_values(doc.doctype, "customer", customer))
+
+		elif doc.doctype == "Stock Entry":
+			doc.customer = customer
+			doc.customer_name = frappe.get_cached_value("Customer", customer, "customer_name")
+			doc.customer_address = None
+
+		elif doc.doctype == "Pick List":
+			doc.customer = customer
+
+
+@frappe.whitelist()
+def reassign_customer(doctype: str, name: str, customer: str):
+	controller = get_controller(doctype)
+	if (
+		not issubclass(controller, TextileOrder)
+		or not controller.customer_reassignment_link_field
+		or not controller.customer_reassignment_settings
+	):
+		frappe.throw(_("Customer cannot be reassigned on {0}").format(_(doctype)))
+
+	doc = frappe.get_doc(doctype, name, for_update=True)
+	doc.reassign_customer(customer)
+
+
+def save_reassigned_customer(doc):
+	doc.set_user_and_timestamp()
+	doc.db_update()
+	doc.save_version()
+	doc.notify_update()

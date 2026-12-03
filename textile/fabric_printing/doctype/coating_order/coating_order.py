@@ -42,6 +42,9 @@ class CoatingOrder(TextileOrder):
 		self.set_coating_status()
 		self.set_status()
 
+		self.set_title()
+
+	def set_title(self):
 		self.set_fabric_title(self.fabric_material, self.stock_qty)
 
 	def on_submit(self):

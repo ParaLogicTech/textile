@@ -1,6 +1,5 @@
 {
  "actions": [],
- "allow_rename": 1,
  "creation": "2023-08-25 11:52:23.584034",
  "default_view": "List",
  "doctype": "DocType",
@@ -22,7 +21,9 @@
   "stock_entry_type_for_fabric_rejection",
   "stock_entry_type_for_fabric_shrinkage",
   "column_break_5kn2h",
-  "stock_entry_type_for_fabric_coating"
+  "stock_entry_type_for_fabric_coating",
+  "customer_reassignment_section",
+  "role_allowed_to_reassign_customer"
  ],
  "fields": [
   {
@@ -113,13 +114,24 @@
    "fieldname": "protection_paper_item_mandatory",
    "fieldtype": "Check",
    "label": "Protection Paper Mandatory in Print Order"
+  },
+  {
+   "fieldname": "customer_reassignment_section",
+   "fieldtype": "Section Break",
+   "label": "Print Order"
+  },
+  {
+   "fieldname": "role_allowed_to_reassign_customer",
+   "fieldtype": "Link",
+   "label": "Role Allowed to Reassign Customer",
+   "options": "Role"
   }
  ],
  "grid_page_length": 500,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-02-27 14:57:11.095055",
+ "modified": "2026-12-03 10:10:50.584227",
  "modified_by": "Administrator",
  "module": "Fabric Printing",
  "name": "Fabric Printing Settings",
@@ -137,6 +149,7 @@
   }
  ],
  "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
