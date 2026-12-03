@@ -15,8 +15,8 @@ keep you updated, and credit you in the advisory if you'd like.
 
 textile runs on ParaLogic's forks of Frappe and ERPNext. Report an issue in one of those to the fork's repository
 ([ParaLogicTech/frappe](https://github.com/ParaLogicTech/frappe/security/advisories/new),
-[ParaLogicTech/erpnext](https://github.com/ParaLogicTech/erpnext)). If it also exists in stock Frappe or ERPNext,
-please report it to Frappe as well, following [Frappe's security policy](https://frappe.io/security).
+[ParaLogicTech/erpnext](https://github.com/ParaLogicTech/erpnext/security/advisories/new)). If it also exists in stock
+Frappe or ERPNext, please report it to Frappe as well, following [Frappe's security policy](https://frappe.io/security).
 
 ## Supported versions
 
