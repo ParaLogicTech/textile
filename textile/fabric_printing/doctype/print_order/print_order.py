@@ -42,6 +42,9 @@ force_fields = force_customer_fields + force_fabric_fields + force_process_field
 
 
 class PrintOrder(TextileOrder):
+	customer_reassignment_link_field = "print_order"
+	customer_reassignment_settings = "Fabric Printing Settings"
+
 	@property
 	def fabric_stock_qty(self):
 		return self.get_fabric_stock_qty(self.fabric_item, self.fabric_warehouse)
@@ -54,6 +57,8 @@ class PrintOrder(TextileOrder):
 		if self.docstatus == 0:
 			self.set_missing_values()
 			self.calculate_totals()
+		elif self.docstatus == 1:
+			self.set_customer_reassignment_onload()
 
 	@frappe.whitelist()
 	def on_upload_complete(self):
@@ -83,6 +88,9 @@ class PrintOrder(TextileOrder):
 		self.set_delivery_status()
 		self.set_status()
 
+		self.set_title()
+
+	def set_title(self):
 		self.set_fabric_title(self.fabric_material, self.total_print_length)
 
 	def before_update_after_submit(self):

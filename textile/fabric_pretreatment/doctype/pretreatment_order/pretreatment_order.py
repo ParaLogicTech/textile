@@ -7,6 +7,7 @@ from textile.controllers.textile_order import TextileOrder
 from frappe.utils import cint, flt, round_up
 from textile.utils import pretreatment_components, get_textile_conversion_factors, validate_textile_item
 from frappe.model.mapper import get_mapped_doc
+from frappe.model.utils import get_fetch_values
 from frappe.desk.notifications import clear_doctype_notifications
 from erpnext.manufacturing.doctype.work_order.work_order import (
 	_create_work_orders,
@@ -30,6 +31,9 @@ force_fields = force_customer_fields + force_fabric_fields + force_process_compo
 
 
 class PretreatmentOrder(TextileOrder):
+	customer_reassignment_link_field = "pretreatment_order"
+	customer_reassignment_settings = "Fabric Pretreatment Settings"
+
 	@property
 	def greige_fabric_stock_qty(self):
 		return self.get_fabric_stock_qty(self.greige_fabric_item, self.fabric_warehouse)
@@ -46,6 +50,7 @@ class PretreatmentOrder(TextileOrder):
 			self.set_work_order_onload()
 			self.set_production_progress_data_onload()
 			self.set_onload('disallow_on_submit', self.get_disallow_on_submit_fields())
+			self.set_customer_reassignment_onload()
 
 	def validate(self):
 		self.set_missing_values()
@@ -64,6 +69,9 @@ class PretreatmentOrder(TextileOrder):
 		self.set_delivery_status()
 		self.set_status()
 
+		self.set_title()
+
+	def set_title(self):
 		self.set_fabric_title(self.greige_fabric_material, self.stock_qty)
 
 	def before_update_after_submit(self):
@@ -816,6 +824,34 @@ class PretreatmentOrder(TextileOrder):
 				sales_order.update_reserved_qty()
 				sales_order.notify_update()
 
+
+	def get_documents_for_customer_reassignment(self):
+		out = super().get_documents_for_customer_reassignment()
+
+		# Coating Orders must have the same customer as their Pretreatment Order
+		coating_orders = frappe.get_all("Coating Order", filters={
+			"pretreatment_order": self.name,
+			"docstatus": ["<", 2],
+		}, pluck="name")
+		out["Coating Order"] = coating_orders
+
+		if coating_orders:
+			stock_entries = frappe.get_all("Stock Entry", filters={
+				"coating_order": ["in", coating_orders],
+				"docstatus": ["<", 2],
+				"customer": ["is", "set"],
+			}, pluck="name")
+			out["Stock Entry"] += [name for name in stock_entries if name not in out["Stock Entry"]]
+
+		return out
+
+	def set_reassigned_customer(self, doc, customer):
+		if doc.doctype == "Coating Order":
+			doc.customer = customer
+			doc.update(get_fetch_values(doc.doctype, "customer", customer))
+			doc.set_title()
+		else:
+			super().set_reassigned_customer(doc, customer)
 
 def validate_transaction_against_pretreatment_order(doc):
 	def get_order_details(name):

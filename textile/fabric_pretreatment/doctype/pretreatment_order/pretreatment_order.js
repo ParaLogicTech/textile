@@ -134,6 +134,8 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 				}
 			}
 
+			this.setup_reassign_customer_button();
+
 			let can_create_sales_order = false;
 			let can_create_work_order = false;
 			let has_start_permission = frappe.model.can_write("Pretreatment Order");

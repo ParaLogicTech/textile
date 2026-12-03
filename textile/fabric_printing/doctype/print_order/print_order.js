@@ -310,6 +310,8 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				}
 			}
 
+			this.setup_reassign_customer_button();
+
 			let has_start_permission = frappe.model.can_write("Print Order")
 
 			let has_missing_item = doc.items.filter(d => !d.item_code || !d.design_bom).length;
