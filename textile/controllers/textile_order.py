@@ -533,6 +533,8 @@ class TextileOrder(TransactionBase):
 
 		elif doc.doctype == "Pick List":
 			doc.customer = customer
+			doc.update(get_fetch_values(doc.doctype, "customer", customer))
+			doc.set_title()
 
 
 @frappe.whitelist()
