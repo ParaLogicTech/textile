@@ -787,6 +787,9 @@ class PretreatmentOrder(TextileOrder):
 			})
 			if work_order.docstatus == 1:
 				work_order.set_packing_status(update=True)
+				work_order.set_status(update=True)
+				work_order.update_planned_qty()
+				work_order.update_reserved_qty_for_packing()
 
 			work_order.notify_update()
 
