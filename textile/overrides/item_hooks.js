@@ -5,6 +5,12 @@ frappe.ui.form.on('Item', {
 
 	refresh: function (frm) {
 		frm.events.set_dynamic_fabric_item_label(frm);
+		frm.events.toggle_image_optimization(frm);
+	},
+
+	toggle_image_optimization(frm) {
+		// design dimensions are read from the image's pixels, which "Optimize" would shrink
+		frm.disable_image_optimization = frm.doc.textile_item_type == "Printed Design";
 	},
 
 	setup_custom_queries(frm) {
@@ -32,6 +38,7 @@ frappe.ui.form.on('Item', {
 
 	textile_item_type(frm) {
 		frm.events.set_dynamic_fabric_item_label(frm);
+		frm.events.toggle_image_optimization(frm);
 
 		if (!["Ready Fabric", "Printed Design"].includes(frm.doc.textile_item_type) && frm.doc.fabric_item) {
 			frm.set_value("fabric_item", null)

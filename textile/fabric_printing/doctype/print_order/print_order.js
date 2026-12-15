@@ -30,6 +30,9 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 
 		this.setup_custom_items_table();
 
+		// design dimensions are read from the image's pixels, which "Optimize" would shrink
+		this.frm.disable_image_optimization = true;
+
 		erpnext.utils.setup_projected_qty_formatter(
 			"Print Order",
 			"fabric_stock_qty",
