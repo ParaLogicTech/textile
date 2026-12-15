@@ -179,11 +179,12 @@ class ItemDP(Item):
 			(d.from_uom == "Square Meter" and d.to_uom == "Meter") or (d.from_uom == "Meter" and d.to_uom == "Square Meter")]
 		sq_meter_row = sq_meter_row[0] if sq_meter_row else self.append("uom_conversion_graph")
 
+		# 1 Meter of fabric covers fabric width (in meters) Square Meters
 		sq_meter_row.update({
 			"from_qty": 1,
-			"from_uom": "Square Meter",
+			"from_uom": "Meter",
 			"to_qty": self.fabric_width * 0.0254,
-			"to_uom": "Meter",
+			"to_uom": "Square Meter",
 		})
 
 	def calculate_net_weight_per_unit(self):
