@@ -88,7 +88,7 @@ class PretreatmentProductionRegister(ProductionRegister):
 			d.length = d.qty * get_uom_conv_factor(d.uom, "Meter")
 
 			if self.square_meter_conversion.get(d.greige_fabric):
-				d.area = flt(d.qty) * flt(self.square_meter_conversion.get(d.greige_fabric))
+				d.area = flt(d.length) / flt(self.square_meter_conversion.get(d.greige_fabric))
 
 			if d.net_weight_per_unit:
 				d.net_weight = flt(d.net_weight_per_unit) * flt(d.qty) * get_uom_conv_factor(d.weight_uom, "Kg")
