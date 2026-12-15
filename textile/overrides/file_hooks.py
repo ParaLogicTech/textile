@@ -17,4 +17,3 @@ def drop_rotated_image_on_privacy_change(doc, method=None):
 
 	if not rotated_image_in_use(rotated_image):
 		frappe.db.after_commit.add(lambda: delete_file(rotated_image))
-
