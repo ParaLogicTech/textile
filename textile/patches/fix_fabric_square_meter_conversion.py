@@ -9,6 +9,7 @@ def execute():
 		inner join `tabUOM Conversion Graph` g on g.parent = i.name and g.parenttype = 'Item'
 		where i.textile_item_type in ('Printed Design', 'Ready Fabric', 'Greige Fabric')
 			and g.from_uom = 'Square Meter' and g.to_uom = 'Meter'
+			and abs(g.to_qty / g.from_qty - i.fabric_width * 0.0254) < 0.000001
 	""")
 
 	# rewrites both child tables of every fabric item: more rows than one transaction allows
