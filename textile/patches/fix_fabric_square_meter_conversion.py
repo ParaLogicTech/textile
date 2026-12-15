@@ -11,10 +11,6 @@ def execute():
 			and g.from_uom = 'Square Meter' and g.to_uom = 'Meter'
 	""")
 
-	# rewrites both child tables of every fabric item: more rows than one transaction allows
-	# safe to commit in parts, since a rerun only picks items still on the old row
-	frappe.db.auto_commit_on_many_writes = True
-
 	for name in item_codes:
 		doc = frappe.get_doc("Item", name)
 		doc.set_fabric_conversion_uoms()
@@ -22,4 +18,6 @@ def execute():
 		doc.update_child_table("uom_conversion_graph")
 		doc.update_child_table("uoms")
 
-	frappe.db.auto_commit_on_many_writes = False
+		# commit per item: all fabric items together exceed the write limit of one transaction,
+		# and a rerun only picks items still on the old row
+		frappe.db.commit()
