@@ -30,6 +30,9 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 
 		this.setup_custom_items_table();
 
+		// design dimensions are read from the image's pixels, which "Optimize" would shrink
+		this.frm.disable_image_optimization = true;
+
 		erpnext.utils.setup_projected_qty_formatter(
 			"Print Order",
 			"fabric_stock_qty",
@@ -562,7 +565,9 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			return frappe.call({
 				method: "textile.fabric_printing.doctype.print_order.print_order.get_image_details",
 				args: {
-					image_url: row.design_image
+					image_url: row.design_image,
+					doctype: this.frm.doctype,
+					docname: this.frm.docname,
 				},
 				callback: function (r) {
 					if (!r.exc && r.message) {

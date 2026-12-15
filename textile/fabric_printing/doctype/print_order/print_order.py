@@ -142,7 +142,12 @@ class PrintOrder(TextileOrder):
 			if d.design_width and d.design_height:
 				continue
 
-			design_details = get_image_details(d.design_image, throw_not_found=self.docstatus == 1)
+			design_details = get_image_details(
+				d.design_image,
+				throw_not_found=self.docstatus == 1,
+				doctype=self.doctype,
+				docname=self.name,
+			)
 			d.update(design_details)
 
 	def set_fabric_item_details(self, get_default_process=False):
@@ -1556,8 +1561,13 @@ def make_customer_fabric_stock_entry(source_name, target_doc=None):
 
 
 @frappe.whitelist()
-def get_image_details(image_url, throw_not_found=True):
-	doc_name = get_file_id(image_url)
+def get_image_details(
+	image_url: str,
+	throw_not_found: bool | None = True,
+	doctype: str | None = None,
+	docname: str | None = None,
+):
+	doc_name = get_file_id(image_url, doctype, docname)
 
 	if not doc_name:
 		frappe.throw(_("File {0} not found").format(image_url))

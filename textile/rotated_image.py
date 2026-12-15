@@ -5,6 +5,8 @@ from frappe.core.doctype.file.utils import get_local_image
 from frappe.utils.user import is_website_user
 from frappe.core.doctype.file.utils import delete_file
 from werkzeug.utils import send_file
+from werkzeug.wrappers import Response
+from urllib.parse import quote
 import io
 import os
 import mimetypes
@@ -24,32 +26,51 @@ def get_rotated_image(file, get_path=False):
 		file_doc.raise_no_permission_to("read")
 
 	rotated_image_url = get_rotated_image_url(file)
-
-	if rotated_image_url and os.path.isfile(get_file_path(rotated_image_url)):
-		rotated_file_path = get_file_path(rotated_image_url)
-		rotated_filename = os.path.basename(rotated_file_path)
-		output = open(rotated_file_path, "rb")
-	else:
-		rotated_filename, rotated_image_url, output = save_rotated_image_file(file, file_doc)
+	if not rotated_image_url or not is_rotated_image_current(file, rotated_image_url):
+		rotated_image_url = save_rotated_image_file(file, file_doc)
 
 	if cint(get_path):
 		return rotated_image_url
-	else:
-		return send_file(
-			output,
-			environ=frappe.local.request.environ,
-			mimetype=mimetypes.guess_type(rotated_filename)[0] or "image/jpeg",
-			download_name=rotated_filename,
-		)
+
+	return send_rotated_image(rotated_image_url)
 
 
-def get_file_id(file_url):
+def send_rotated_image(rotated_image_url):
+	site_relative_path = get_site_relative_path(rotated_image_url)
+	rotated_filename = os.path.basename(site_relative_path)
+	mimetype = mimetypes.guess_type(rotated_filename)[0] or "image/jpeg"
+
+	# behind nginx, let nginx send the file and free the worker, as frappe does for private files
+	if frappe.local.request.headers.get("X-Use-X-Accel-Redirect"):
+		response = Response()
+		response.headers["X-Accel-Redirect"] = quote(frappe.utils.encode("/protected/" + site_relative_path))
+		response.headers["Cache-Control"] = "private,max-age=3600,stale-while-revalidate=86400"
+		response.headers["Content-Type"] = mimetype
+		return response
+
+	return send_file(
+		open(frappe.get_site_path(site_relative_path), "rb"),
+		environ=frappe.local.request.environ,
+		mimetype=mimetype,
+		download_name=rotated_filename,
+	)
+
+
+def get_file_id(file_url, attached_to_doctype=None, attached_to_name=None):
+	# files with the same content share one URL, but each upload keeps its own name: prefer the given document's
 	files = frappe.db.sql("""
 		select name, file_url
 		from `tabFile`
-		where file_url = %s
-		order by if(attached_to_doctype = 'Print Order', 0, 1), creation
-	""", file_url, as_dict=1)
+		where file_url = %(file_url)s
+		order by
+			if(attached_to_doctype = %(attached_to_doctype)s and attached_to_name = %(attached_to_name)s, 0, 1),
+			if(attached_to_doctype = 'Print Order', 0, 1),
+			creation
+	""", {
+		"file_url": file_url,
+		"attached_to_doctype": attached_to_doctype,
+		"attached_to_name": attached_to_name,
+	}, as_dict=1)
 
 	file_id = None
 	for d in files:
@@ -85,7 +106,6 @@ def save_rotated_image_file(file, file_doc):
 
 	with open(path, "wb") as f:
 		f.write(output.getbuffer())
-		output.seek(0)
 
 	if file_doc.is_private:
 		rotated_image_url = "/private/files/" + rotated_filename
@@ -95,7 +115,7 @@ def save_rotated_image_file(file, file_doc):
 	file_doc.db_set("rotated_image", rotated_image_url)
 	frappe.db.commit()
 
-	return rotated_filename, rotated_image_url, output
+	return rotated_image_url
 
 
 def make_rotated_image(file):
@@ -132,17 +152,43 @@ def make_rotated_image(file):
 	return rotated_filename, output
 
 
-def get_file_path(file_url):
-	if file_url.startswith("/private"):
-		file_url_path = (file_url.lstrip("/"),)
-	else:
-		file_url_path = ("public", file_url.lstrip("/"))
+def is_rotated_image_current(file_url, rotated_image_url):
+	rotated_file_path = get_file_path(rotated_image_url)
+	if not os.path.isfile(rotated_file_path):
+		return False
 
-	file_path = frappe.get_site_path(*file_url_path)
-	return file_path
+	try:
+		original_modified = os.path.getmtime(get_file_path(file_url))
+	except OSError:
+		# keep showing the copy of an original that is gone from disk
+		return True
+
+	# the original can be replaced at the same URL, e.g. a different upload saved over it
+	return os.path.getmtime(rotated_file_path) >= original_modified
+
+
+def get_file_path(file_url):
+	return frappe.get_site_path(get_site_relative_path(file_url))
+
+
+def get_site_relative_path(file_url):
+	if file_url.startswith("/private"):
+		return file_url.lstrip("/")
+	else:
+		return "public/" + file_url.lstrip("/")
 
 
 def delete_file_data_content(doc, only_thumbnail=False):
 	doc.delete_file_from_filesystem(only_thumbnail=only_thumbnail)
-	if doc.rotated_image:
+
+	# frappe calls this once the File is deleted, so only other Files can still use the copy
+	if doc.rotated_image and not rotated_image_in_use(doc.rotated_image):
 		delete_file(doc.rotated_image)
+
+
+def rotated_image_in_use(rotated_image):
+	# binary: the database compares text without case, but names that differ only in case are different files
+	return bool(frappe.db.sql(
+		"select name from `tabFile` where rotated_image = %(url)s and binary rotated_image = %(url)s limit 1",
+		{"url": rotated_image},
+	))
