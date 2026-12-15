@@ -1,5 +1,6 @@
 import frappe
 from frappe.core.doctype.file.utils import delete_file
+from textile.rotated_image import rotated_image_in_use
 
 
 def drop_rotated_image_on_privacy_change(doc, method=None):
@@ -17,10 +18,3 @@ def drop_rotated_image_on_privacy_change(doc, method=None):
 	if not rotated_image_in_use(rotated_image):
 		frappe.db.after_commit.add(lambda: delete_file(rotated_image))
 
-
-def rotated_image_in_use(rotated_image):
-	# binary: the database compares text without case, but names that differ only in case are different files
-	return bool(frappe.db.sql(
-		"select name from `tabFile` where rotated_image = %(url)s and binary rotated_image = %(url)s limit 1",
-		{"url": rotated_image},
-	))

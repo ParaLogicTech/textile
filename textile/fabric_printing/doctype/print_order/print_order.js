@@ -562,7 +562,9 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			return frappe.call({
 				method: "textile.fabric_printing.doctype.print_order.print_order.get_image_details",
 				args: {
-					image_url: row.design_image
+					image_url: row.design_image,
+					doctype: this.frm.doctype,
+					docname: this.frm.docname,
 				},
 				callback: function (r) {
 					if (!r.exc && r.message) {

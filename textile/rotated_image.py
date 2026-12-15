@@ -25,7 +25,7 @@ def get_rotated_image(file, get_path=False):
 
 	rotated_image_url = get_rotated_image_url(file)
 
-	if rotated_image_url and os.path.isfile(get_file_path(rotated_image_url)):
+	if rotated_image_url and is_rotated_image_current(file, rotated_image_url):
 		rotated_file_path = get_file_path(rotated_image_url)
 		rotated_filename = os.path.basename(rotated_file_path)
 		output = open(rotated_file_path, "rb")
@@ -43,13 +43,21 @@ def get_rotated_image(file, get_path=False):
 		)
 
 
-def get_file_id(file_url):
+def get_file_id(file_url, attached_to_doctype=None, attached_to_name=None):
+	# files with the same content share one URL, but each upload keeps its own name: prefer the given document's
 	files = frappe.db.sql("""
 		select name, file_url
 		from `tabFile`
-		where file_url = %s
-		order by if(attached_to_doctype = 'Print Order', 0, 1), creation
-	""", file_url, as_dict=1)
+		where file_url = %(file_url)s
+		order by
+			if(attached_to_doctype = %(attached_to_doctype)s and attached_to_name = %(attached_to_name)s, 0, 1),
+			if(attached_to_doctype = 'Print Order', 0, 1),
+			creation
+	""", {
+		"file_url": file_url,
+		"attached_to_doctype": attached_to_doctype,
+		"attached_to_name": attached_to_name,
+	}, as_dict=1)
 
 	file_id = None
 	for d in files:
@@ -132,6 +140,21 @@ def make_rotated_image(file):
 	return rotated_filename, output
 
 
+def is_rotated_image_current(file_url, rotated_image_url):
+	rotated_file_path = get_file_path(rotated_image_url)
+	if not os.path.isfile(rotated_file_path):
+		return False
+
+	try:
+		original_modified = os.path.getmtime(get_file_path(file_url))
+	except OSError:
+		# keep showing the copy of an original that is gone from disk
+		return True
+
+	# the original can be replaced at the same URL, e.g. a different upload saved over it
+	return os.path.getmtime(rotated_file_path) >= original_modified
+
+
 def get_file_path(file_url):
 	if file_url.startswith("/private"):
 		file_url_path = (file_url.lstrip("/"),)
@@ -144,5 +167,15 @@ def get_file_path(file_url):
 
 def delete_file_data_content(doc, only_thumbnail=False):
 	doc.delete_file_from_filesystem(only_thumbnail=only_thumbnail)
-	if doc.rotated_image:
+
+	# frappe calls this once the File is deleted, so only other Files can still use the copy
+	if doc.rotated_image and not rotated_image_in_use(doc.rotated_image):
 		delete_file(doc.rotated_image)
+
+
+def rotated_image_in_use(rotated_image):
+	# binary: the database compares text without case, but names that differ only in case are different files
+	return bool(frappe.db.sql(
+		"select name from `tabFile` where rotated_image = %(url)s and binary rotated_image = %(url)s limit 1",
+		{"url": rotated_image},
+	))
