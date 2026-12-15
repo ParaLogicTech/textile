@@ -180,22 +180,12 @@ class ItemDP(Item):
 		sq_meter_row = sq_meter_row[0] if sq_meter_row else self.append("uom_conversion_graph")
 
 		# 1 Meter of fabric covers fabric width (in meters) Square Meters
-		# Written in the direction that keeps To Qty at 1 or more
-		width_meter = self.fabric_width * 0.0254
-		if 0 < width_meter < 1:
-			sq_meter_row.update({
-				"from_qty": 1,
-				"from_uom": "Square Meter",
-				"to_qty": 1 / width_meter,
-				"to_uom": "Meter",
-			})
-		else:
-			sq_meter_row.update({
-				"from_qty": 1,
-				"from_uom": "Meter",
-				"to_qty": width_meter,
-				"to_uom": "Square Meter",
-			})
+		sq_meter_row.update({
+			"from_qty": 1,
+			"from_uom": "Meter",
+			"to_qty": self.fabric_width * 0.0254,
+			"to_uom": "Square Meter",
+		})
 
 	def calculate_net_weight_per_unit(self):
 		if flt(self.fabric_gsm) and self.textile_item_type in ["Ready Fabric", "Greige Fabric", "Printed Design"]:
