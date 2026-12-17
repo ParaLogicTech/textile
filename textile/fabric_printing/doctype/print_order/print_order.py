@@ -55,7 +55,8 @@ class PrintOrder(TextileOrder):
 			self.set_missing_values()
 			self.calculate_totals()
 		elif self.docstatus == 1:
-			self.set_fabric_stock_qty()
+			if self.status not in ("Completed", "Closed"):
+				self.set_fabric_stock_qty()
 			self.set_customer_reassignment_onload()
 
 	@frappe.whitelist()

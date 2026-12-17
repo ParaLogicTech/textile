@@ -22,7 +22,7 @@ class CoatingOrder(TextileOrder):
 		if self.docstatus == 0:
 			self.set_missing_values()
 			self.calculate_totals()
-		elif self.docstatus == 1:
+		elif self.docstatus == 1 and self.status not in ("Completed", "Stopped"):
 			self.set_fabric_stock_qty()
 
 	def validate(self):

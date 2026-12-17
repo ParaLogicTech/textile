@@ -45,7 +45,8 @@ class PretreatmentOrder(TextileOrder):
 			self.set_missing_values()
 			self.calculate_totals()
 		elif self.docstatus == 1:
-			self.set_fabric_stock_qty("greige_")
+			if self.status not in ("Completed", "Closed"):
+				self.set_fabric_stock_qty("greige_")
 			self.set_work_order_onload()
 			self.set_production_progress_data_onload()
 			self.set_onload('disallow_on_submit', self.get_disallow_on_submit_fields())
