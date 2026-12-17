@@ -49,3 +49,4 @@ textile.patches.set_print_order_rejected_qty
 textile.patches.set_pretreatment_greige_fabric_batch_no
 textile.patches.move_fabric_printer_process_to_table
 textile.patches.fix_fabric_square_meter_conversion
+textile.patches.set_to_close_status_for_unpacked_work_orders
