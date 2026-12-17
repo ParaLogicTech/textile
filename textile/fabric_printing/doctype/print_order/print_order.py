@@ -9,7 +9,7 @@ from frappe.desk.notifications import clear_doctype_notifications
 from textile.fabric_printing.doctype.print_process_rule.print_process_rule import get_print_process_values, get_applicable_papers
 from textile.utils import validate_textile_item, get_textile_conversion_factors, printing_components
 from textile.rotated_image import get_file_id
-from textile.controllers.textile_order import TextileOrder
+from textile.controllers.textile_order import TextileOrder, get_fabric_stock_details
 from erpnext.setup.doctype.item_default_rule.item_default_rule import get_item_default_values
 from erpnext.stock.get_item_details import get_default_cost_center, get_default_rejected_warehouse
 from erpnext.manufacturing.doctype.work_order.work_order import _create_work_orders, get_default_warehouses
@@ -27,7 +27,8 @@ default_fields_map = {
 }
 
 force_customer_fields = ["customer_name"]
-force_fabric_fields = ["fabric_item_name", "fabric_material", "fabric_type", "fabric_width", "fabric_gsm", "fabric_per_pickup"]
+force_fabric_fields = ["fabric_item_name", "fabric_material", "fabric_type", "fabric_width", "fabric_gsm", "fabric_per_pickup",
+	"fabric_stock_qty", "fabric_available_qty"]
 force_process_fields = (
 	["process_item_name"]
 	+ [f"{component_item_field}_required" for component_item_field in printing_components]
@@ -50,12 +51,11 @@ class PrintOrder(TextileOrder):
 			return self.title
 
 	def onload(self):
-		self.set_fabric_stock_qty()
-
 		if self.docstatus == 0:
 			self.set_missing_values()
 			self.calculate_totals()
 		elif self.docstatus == 1:
+			self.set_fabric_stock_qty()
 			self.set_customer_reassignment_onload()
 
 	@frappe.whitelist()
@@ -65,7 +65,6 @@ class PrintOrder(TextileOrder):
 
 	def validate(self):
 		self.set_missing_values()
-		self.set_fabric_stock_qty()
 		self.set_values_for_coated_fabric()
 		self.validate_dates()
 		self.validate_customer()
@@ -150,7 +149,8 @@ class PrintOrder(TextileOrder):
 			d.update(design_details)
 
 	def set_fabric_item_details(self, get_default_process=False):
-		details = get_fabric_item_details(self.fabric_item, get_default_process=get_default_process, company=self.company)
+		details = get_fabric_item_details(self.fabric_item, get_default_process=get_default_process, company=self.company,
+			customer=self.customer, fabric_warehouse=self.fabric_warehouse)
 		for k, v in details.items():
 			if self.meta.has_field(k) and (not self.get(k) or k in force_fields):
 				self.set(k, v)
@@ -195,8 +195,9 @@ class PrintOrder(TextileOrder):
 				coating_item_separate_process=1,
 				fallback_coating_warehouse=False,
 			)
-			if coated_fabric_warehouse:
+			if coated_fabric_warehouse and coated_fabric_warehouse != self.fabric_warehouse:
 				self.fabric_warehouse = coated_fabric_warehouse
+				self.set_fabric_stock_qty()
 
 	def update_status_on_cancel(self):
 		self.db_set({
@@ -1600,7 +1601,7 @@ def get_image_details(
 
 
 @frappe.whitelist()
-def get_fabric_item_details(fabric_item, get_default_process=True, company=None):
+def get_fabric_item_details(fabric_item, get_default_process=True, company=None, customer=None, fabric_warehouse=None):
 	from textile.utils import get_fabric_item_details
 
 	out = get_fabric_item_details(fabric_item)
@@ -1610,6 +1611,7 @@ def get_fabric_item_details(fabric_item, get_default_process=True, company=None)
 		out.update(process_details)
 
 	out.update(get_fabric_item_defaults(company, fabric_item, out.coating_item_separate_process))
+	out.update(get_fabric_stock_details("Print Order", fabric_item, fabric_warehouse or out.fabric_warehouse, customer))
 
 	return out
 

@@ -165,7 +165,7 @@ class TextileOrder(TransactionBase):
 		return previous.get(fabric_field) != self.get(fabric_field) or previous.get("customer") != self.customer
 
 	def set_fabric_stock_qty(self, prefix=""):
-		"""Stored when the order is saved, and today's figures when it's loaded"""
+		"""With the order's own Sales Orders and Work Orders, once it has them"""
 		bin_details = self.get_order_bin_details(self.get(prefix + "fabric_item"), self.fabric_warehouse)
 		self.set(prefix + "fabric_stock_qty", bin_details.actual_qty)
 		self.set(prefix + "fabric_available_qty", bin_details.available_qty)
@@ -587,3 +587,12 @@ def save_reassigned_customer(doc):
 	doc.db_update()
 	doc.save_version()
 	doc.notify_update()
+
+
+def get_fabric_stock_details(doctype, fabric_item, fabric_warehouse, customer=None, prefix=""):
+	"""For a fabric's item details, before the order has Sales Orders or Work Orders of its own"""
+	bin_details = get_bin_details(fabric_item, fabric_warehouse, {"doctype": doctype, "customer": customer})
+	return frappe._dict({
+		f"{prefix}fabric_stock_qty": bin_details.actual_qty,
+		f"{prefix}fabric_available_qty": bin_details.available_qty,
+	})

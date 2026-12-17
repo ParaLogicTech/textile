@@ -3,7 +3,7 @@
 
 import frappe
 from frappe import _
-from textile.controllers.textile_order import TextileOrder
+from textile.controllers.textile_order import TextileOrder, get_fabric_stock_details
 from frappe.utils import cint, flt, round_up
 from textile.utils import pretreatment_components, get_textile_conversion_factors, validate_textile_item
 from frappe.model.mapper import get_mapped_doc
@@ -27,7 +27,9 @@ force_process_component_fields = (
 	+ [f"{component_item_field}_by_fabric_weight" for component_item_field in pretreatment_components]
 )
 
-force_fields = force_customer_fields + force_fabric_fields + force_process_component_fields
+force_stock_fields = ["greige_fabric_stock_qty", "greige_fabric_available_qty"]
+
+force_fields = force_customer_fields + force_fabric_fields + force_process_component_fields + force_stock_fields
 
 
 class PretreatmentOrder(TextileOrder):
@@ -39,12 +41,11 @@ class PretreatmentOrder(TextileOrder):
 			return self.title
 
 	def onload(self):
-		self.set_fabric_stock_qty("greige_")
-
 		if self.docstatus == 0:
 			self.set_missing_values()
 			self.calculate_totals()
 		elif self.docstatus == 1:
+			self.set_fabric_stock_qty("greige_")
 			self.set_work_order_onload()
 			self.set_production_progress_data_onload()
 			self.set_onload('disallow_on_submit', self.get_disallow_on_submit_fields())
@@ -52,7 +53,6 @@ class PretreatmentOrder(TextileOrder):
 
 	def validate(self):
 		self.set_missing_values()
-		self.set_fabric_stock_qty("greige_")
 		self.validate_dates()
 		self.validate_customer()
 		self.validate_fabric_items()
@@ -125,6 +125,8 @@ class PretreatmentOrder(TextileOrder):
 			prefix="greige_",
 			get_default_process=False,
 			company=self.company,
+			customer=self.customer,
+			fabric_warehouse=self.fabric_warehouse,
 		)
 		for k, v in greige_details.items():
 			if self.meta.has_field(k) and (not self.get(k) or k in force_fields):
@@ -962,6 +964,8 @@ def get_fabric_item_details(
 	get_greige_fabric=False,
 	get_default_process=True,
 	company=None,
+	customer=None,
+	fabric_warehouse=None,
 ):
 	from textile.utils import get_fabric_item_details
 
@@ -999,6 +1003,10 @@ def get_fabric_item_details(
 		greige_fabric_item=greige_fabric_item,
 		ready_fabric_item=ready_fabric_item,
 	))
+
+	if prefix == "greige_":
+		out.update(get_fabric_stock_details("Pretreatment Order", fabric_item, fabric_warehouse or out.fabric_warehouse,
+			customer, prefix="greige_"))
 
 	return out
 

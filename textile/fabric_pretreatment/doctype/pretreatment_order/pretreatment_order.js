@@ -333,7 +333,6 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 	}
 
 	greige_fabric_item() {
-		this.get_fabric_stock_qty("greige_");
 		this.get_fabric_item_details("greige_", true, false, true);
 	}
 
@@ -376,6 +375,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 					get_greige_fabric: cint(get_greige_fabric),
 					get_default_process: cint(get_default_process),
 					company: this.frm.doc.company,
+					customer: this.frm.doc.customer,
 				},
 				callback: (r) => {
 					if (r.message) {

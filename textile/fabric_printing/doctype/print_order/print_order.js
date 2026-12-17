@@ -437,7 +437,6 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	}
 
 	fabric_item() {
-		this.get_fabric_stock_qty();
 		this.get_fabric_item_details();
 	}
 
@@ -496,6 +495,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					fabric_item: this.frm.doc.fabric_item,
 					get_default_process: 1,
 					company: this.frm.doc.company,
+					customer: this.frm.doc.customer,
 				},
 				callback: (r) => {
 					if (r.message) {

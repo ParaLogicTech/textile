@@ -103,7 +103,6 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 	}
 
 	fabric_item() {
-		this.get_fabric_stock_qty();
 		this.get_fabric_item_details();
 	}
 
@@ -161,6 +160,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 					fabric_item: this.frm.doc.fabric_item,
 					get_coating_item: 1,
 					company: this.frm.doc.company,
+					customer: this.frm.doc.customer,
 				},
 				callback: (r) => {
 					if (r.message) {
