@@ -369,7 +369,7 @@
    "in_standard_filter": 1,
    "label": "Status",
    "no_copy": 1,
-   "options": "Draft\nNot Started\nTo Produce\nTo Deliver\nCompleted\nClosed\nCancelled",
+   "options": "Draft\nNot Started\nTo Produce\nTo Deliver\nTo Close\nCompleted\nClosed\nCancelled",
    "print_hide": 1,
    "read_only": 1,
    "reqd": 1,
@@ -780,6 +780,7 @@
    "read_only": 1
   }
  ],
+ "grid_page_length": 500,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
@@ -828,6 +829,8 @@
    "role": "Packing User"
   }
  ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
  "search_fields": "customer, customer_name, transaction_date, greige_fabric_item_name, ready_fabric_item_name",
  "sort_field": "transaction_date",
  "sort_order": "DESC",
