@@ -171,6 +171,45 @@ class TextileOrder(TransactionBase):
 		bin_details = get_bin_details(fabric_item, fabric_warehouse)
 		return flt(bin_details.get("actual_qty"))
 
+	def get_fabric_available_qty(self, fabric_item, fabric_warehouse):
+		if not (fabric_item and fabric_warehouse):
+			return 0
+
+		return self.get_available_qty(fabric_item, fabric_warehouse)
+
+	def get_available_qty(self, item_code, warehouse):
+		"""The order's fields and rows share its context and the lookups for an item and warehouse"""
+		from erpnext.stock.stock_availability import get_stock_availability
+
+		if self.get("_stock_availability_context") is None:
+			self._stock_availability_context = self.get_stock_availability_context()
+			self._stock_availability_cache = {}
+
+		return get_stock_availability(item_code, warehouse, cache=self._stock_availability_cache,
+			**self._stock_availability_context).available_qty
+
+	def get_stock_availability_context(self):
+		"""The customer, and the Sales Orders and Work Orders made from this order"""
+		context = frappe._dict({"customer": self.customer, "sales_orders": [], "work_orders": []})
+		if self.is_new():
+			return context
+
+		# Sales Order Items and Work Orders link the order by a field named after it
+		link_field = frappe.scrub(self.doctype)
+		if frappe.get_meta("Sales Order Item").has_field(link_field):
+			context.sales_orders = frappe.get_all("Sales Order Item", filters={
+				link_field: self.name,
+				"docstatus": 1,
+			}, pluck="parent", distinct=True)
+
+		if frappe.get_meta("Work Order").has_field(link_field):
+			context.work_orders = frappe.get_all("Work Order", filters={
+				link_field: self.name,
+				"docstatus": 1,
+			}, pluck="name")
+
+		return context
+
 	@staticmethod
 	def add_fabric_components_to_bom(bom_doc, components, fabric_gsm, fabric_width, fabric_per_pickup):
 		for component in components:

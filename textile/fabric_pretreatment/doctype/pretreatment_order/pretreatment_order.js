@@ -22,6 +22,13 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 			"greige_fabric_item",
 			"stock_qty",
 		);
+
+		erpnext.utils.setup_projected_qty_formatter(
+			"Pretreatment Order",
+			"greige_fabric_available_qty",
+			"greige_fabric_item",
+			"stock_qty",
+		);
 	}
 
 	refresh() {
@@ -308,6 +315,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 
 	customer() {
 		this.get_is_internal_customer();
+		this.get_fabric_stock_qty("greige_");
 	}
 
 	company() {

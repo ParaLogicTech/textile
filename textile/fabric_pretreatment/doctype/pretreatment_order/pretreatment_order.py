@@ -38,6 +38,10 @@ class PretreatmentOrder(TextileOrder):
 	def greige_fabric_stock_qty(self):
 		return self.get_fabric_stock_qty(self.greige_fabric_item, self.fabric_warehouse)
 
+	@property
+	def greige_fabric_available_qty(self):
+		return self.get_fabric_available_qty(self.greige_fabric_item, self.fabric_warehouse)
+
 	def get_feed(self):
 		if self.get("title"):
 			return self.title

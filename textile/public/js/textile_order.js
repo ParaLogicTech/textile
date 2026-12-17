@@ -49,22 +49,23 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 	get_fabric_stock_qty(prefix) {
 		let fabric_field = cstr(prefix) + "fabric_item";
 		let qty_field = cstr(prefix) + "fabric_stock_qty";
+		let available_field = cstr(prefix) + "fabric_available_qty";
+		let fabric_item = this.frm.doc[fabric_field];
 
-		if (this.frm.doc[fabric_field] && this.frm.doc.fabric_warehouse) {
-			return this.frm.call({
-				method: "erpnext.stock.get_item_details.get_bin_details",
-				args: {
-					item_code: this.frm.doc[fabric_field],
-					warehouse: this.frm.doc.fabric_warehouse,
-				},
-				callback: (r) => {
-					if (r.message) {
-						this.frm.set_value(qty_field, flt(r.message.actual_qty));
-					}
-				}
-			});
+		if (fabric_item && this.frm.doc.fabric_warehouse) {
+			// Available for the customer: the order's own Work Orders come only after it's submitted
+			return erpnext.utils.get_multilple_bin_details([fabric_item], this.frm.doc.fabric_warehouse, (r) => {
+				let bin_details = r.message[fabric_item] || {};
+				this.frm.set_value({
+					[qty_field]: flt(bin_details.actual_qty),
+					[available_field]: flt(bin_details.available_qty),
+				});
+			}, this.frm.doc.customer);
 		} else {
-			this.frm.set_value(qty_field, 0);
+			this.frm.set_value({
+				[qty_field]: 0,
+				[available_field]: 0,
+			});
 		}
 	}
 

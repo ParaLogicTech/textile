@@ -22,6 +22,10 @@ class CoatingOrder(TextileOrder):
 	def fabric_stock_qty(self):
 		return self.get_fabric_stock_qty(self.fabric_item, self.fabric_warehouse)
 
+	@property
+	def fabric_available_qty(self):
+		return self.get_fabric_available_qty(self.fabric_item, self.fabric_warehouse)
+
 	def onload(self):
 		if self.docstatus == 0:
 			self.set_missing_values()
