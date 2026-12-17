@@ -164,12 +164,43 @@ class TextileOrder(TransactionBase):
 
 		return previous.get(fabric_field) != self.get(fabric_field) or previous.get("customer") != self.customer
 
-	def get_fabric_stock_qty(self, fabric_item, fabric_warehouse):
-		if not (fabric_item and fabric_warehouse):
-			return 0
+	def set_fabric_stock_qty(self, prefix=""):
+		"""With the order's own Sales Orders and Work Orders, once it has them"""
+		bin_details = self.get_order_bin_details(self.get(prefix + "fabric_item"), self.fabric_warehouse)
+		self.set(prefix + "fabric_stock_qty", bin_details.actual_qty)
+		self.set(prefix + "fabric_available_qty", bin_details.available_qty)
 
-		bin_details = get_bin_details(fabric_item, fabric_warehouse)
-		return flt(bin_details.get("actual_qty"))
+	def get_order_bin_details(self, item_code, warehouse):
+		"""Fields and rows share the order's context and lookups"""
+		if self.get("_stock_availability_args") is None:
+			self._stock_availability_args = frappe._dict({
+				"doctype": self.doctype,
+				"stock_availability_cache": {},
+				**self.get_stock_availability_context(),
+			})
+
+		return get_bin_details(item_code, warehouse, self._stock_availability_args)
+
+	def get_stock_availability_context(self):
+		context = frappe._dict({"customer": self.customer, "sales_orders": [], "work_orders": []})
+		if self.is_new():
+			return context
+
+		# Linked by a field named after the order's DocType
+		link_field = frappe.scrub(self.doctype)
+		if frappe.get_meta("Sales Order Item").has_field(link_field):
+			context.sales_orders = frappe.get_all("Sales Order Item", filters={
+				link_field: self.name,
+				"docstatus": 1,
+			}, pluck="parent", distinct=True)
+
+		if frappe.get_meta("Work Order").has_field(link_field):
+			context.work_orders = frappe.get_all("Work Order", filters={
+				link_field: self.name,
+				"docstatus": 1,
+			}, pluck="name")
+
+		return context
 
 	@staticmethod
 	def add_fabric_components_to_bom(bom_doc, components, fabric_gsm, fabric_width, fabric_per_pickup):
@@ -556,3 +587,12 @@ def save_reassigned_customer(doc):
 	doc.db_update()
 	doc.save_version()
 	doc.notify_update()
+
+
+def get_fabric_stock_details(doctype, fabric_item, fabric_warehouse, customer=None, prefix=""):
+	"""For a fabric's item details, before the order has Sales Orders or Work Orders of its own"""
+	bin_details = get_bin_details(fabric_item, fabric_warehouse, {"doctype": doctype, "customer": customer})
+	return frappe._dict({
+		f"{prefix}fabric_stock_qty": bin_details.actual_qty,
+		f"{prefix}fabric_available_qty": bin_details.available_qty,
+	})

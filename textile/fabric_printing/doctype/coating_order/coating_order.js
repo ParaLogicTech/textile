@@ -12,6 +12,13 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 			"fabric_item",
 			"stock_qty",
 		);
+
+		erpnext.utils.setup_projected_qty_formatter(
+			"Coating Order",
+			"fabric_available_qty",
+			"fabric_item",
+			"stock_qty",
+		);
 	}
 
 	refresh() {
@@ -87,6 +94,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 
 	customer() {
 		this.get_is_internal_customer();
+		this.get_fabric_stock_qty();
 	}
 
 	company() {
@@ -95,7 +103,6 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 	}
 
 	fabric_item() {
-		this.get_fabric_stock_qty();
 		this.get_fabric_item_details();
 	}
 
@@ -153,6 +160,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 					fabric_item: this.frm.doc.fabric_item,
 					get_coating_item: 1,
 					company: this.frm.doc.company,
+					customer: this.frm.doc.customer,
 				},
 				callback: (r) => {
 					if (r.message) {

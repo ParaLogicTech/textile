@@ -15,6 +15,8 @@ textile.pretreatment_components = {
 
 textile.process_components = Object.assign({}, textile.printing_components, textile.pretreatment_components);
 
+erpnext.utils.stock_availability_doctypes.push("Print Order", "Coating Order", "Pretreatment Order");
+
 $.extend(textile, {
 	get_items_from_print_order: function (frm, method, filters, query) {
 		let query_filters = {

@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, cint
 from frappe.utils.status_updater import OverAllowanceError
-from textile.controllers.textile_order import TextileOrder
+from textile.controllers.textile_order import TextileOrder, get_fabric_stock_details
 from textile.utils import get_textile_conversion_factors, validate_textile_item
 from erpnext.stock.get_item_details import is_item_uom_convertible, get_default_cost_center
 from erpnext.manufacturing.doctype.work_order.work_order import get_default_warehouses
@@ -14,18 +14,16 @@ import copy
 
 
 force_fields = ["customer_name", "fabric_item_name", "fabric_material",
-	"fabric_type", "fabric_width", "fabric_gsm", "fabric_per_pickup"]
+	"fabric_type", "fabric_width", "fabric_gsm", "fabric_per_pickup", "fabric_stock_qty", "fabric_available_qty"]
 
 
 class CoatingOrder(TextileOrder):
-	@property
-	def fabric_stock_qty(self):
-		return self.get_fabric_stock_qty(self.fabric_item, self.fabric_warehouse)
-
 	def onload(self):
 		if self.docstatus == 0:
 			self.set_missing_values()
 			self.calculate_totals()
+		elif self.docstatus == 1 and self.status not in ("Completed", "Stopped"):
+			self.set_fabric_stock_qty()
 
 	def validate(self):
 		self.set_missing_values()
@@ -104,7 +102,8 @@ class CoatingOrder(TextileOrder):
 		self.coating_bom = get_default_coating_bom(self.coating_item, throw=self.docstatus == 1)
 
 	def set_fabric_item_details(self, get_coating_item=False):
-		details = get_fabric_item_details(self.fabric_item, get_coating_item=get_coating_item, company=self.company)
+		details = get_fabric_item_details(self.fabric_item, get_coating_item=get_coating_item, company=self.company,
+			customer=self.customer, fabric_warehouse=self.fabric_warehouse)
 		for k, v in details.items():
 			if self.meta.has_field(k) and (not self.get(k) or k in force_fields):
 				self.set(k, v)
@@ -190,7 +189,7 @@ class CoatingOrder(TextileOrder):
 
 
 @frappe.whitelist()
-def get_fabric_item_details(fabric_item, get_coating_item=True, company=None):
+def get_fabric_item_details(fabric_item, get_coating_item=True, company=None, customer=None, fabric_warehouse=None):
 	from textile.utils import get_fabric_item_details
 	from textile.fabric_printing.doctype.print_process_rule.print_process_rule import get_print_process_values
 
@@ -204,6 +203,7 @@ def get_fabric_item_details(fabric_item, get_coating_item=True, company=None):
 		out.coating_item_name = print_process_defaults.coating_item_name
 
 	out.update(get_fabric_item_defaults(company, fabric_item))
+	out.update(get_fabric_stock_details("Coating Order", fabric_item, fabric_warehouse or out.fabric_warehouse, customer))
 
 	return out
 

@@ -39,6 +39,13 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			"fabric_item",
 			"total_fabric_length",
 		);
+
+		erpnext.utils.setup_projected_qty_formatter(
+			"Print Order",
+			"fabric_available_qty",
+			"fabric_item",
+			"total_fabric_length",
+		);
 	}
 
 	refresh() {
@@ -413,6 +420,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	customer() {
 		this.get_order_defaults_from_customer();
 		this.get_is_internal_customer();
+		this.get_fabric_stock_qty();
 	}
 
 	company() {
@@ -429,7 +437,6 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	}
 
 	fabric_item() {
-		this.get_fabric_stock_qty();
 		this.get_fabric_item_details();
 	}
 
@@ -488,6 +495,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					fabric_item: this.frm.doc.fabric_item,
 					get_default_process: 1,
 					company: this.frm.doc.company,
+					customer: this.frm.doc.customer,
 				},
 				callback: (r) => {
 					if (r.message) {
