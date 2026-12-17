@@ -212,8 +212,8 @@
    "depends_on": "eval:doc.fabric_item && doc.fabric_warehouse",
    "fieldname": "fabric_stock_qty",
    "fieldtype": "Float",
-   "is_virtual": 1,
    "label": "Fabric Stock Qty",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -221,8 +221,8 @@
    "depends_on": "eval:doc.fabric_item && doc.fabric_warehouse",
    "fieldname": "fabric_available_qty",
    "fieldtype": "Float",
-   "is_virtual": 1,
    "label": "Fabric Available Qty",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -476,7 +476,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-17 12:27:16.429885",
+ "modified": "2026-12-17 15:14:02.628680",
  "modified_by": "Administrator",
  "module": "Fabric Printing",
  "name": "Coating Order",

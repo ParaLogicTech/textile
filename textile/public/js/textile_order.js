@@ -53,13 +53,23 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 		let fabric_item = this.frm.doc[fabric_field];
 
 		if (fabric_item && this.frm.doc.fabric_warehouse) {
-			return erpnext.utils.get_multilple_bin_details([fabric_item], this.frm.doc.fabric_warehouse, (r) => {
-				let bin_details = r.message[fabric_item] || {};
-				this.frm.set_value({
-					[qty_field]: flt(bin_details.actual_qty),
-					[available_field]: flt(bin_details.available_qty),
-				});
-			}, this.frm.doc.customer);
+			return this.frm.call({
+				method: "erpnext.stock.get_item_details.get_bin_details_for_form",
+				args: {
+					item_code: fabric_item,
+					warehouse: this.frm.doc.fabric_warehouse,
+					doctype: this.frm.doctype,
+					customer: this.frm.doc.customer,
+				},
+				callback: (r) => {
+					if (r.message) {
+						this.frm.set_value({
+							[qty_field]: flt(r.message.actual_qty),
+							[available_field]: flt(r.message.available_qty),
+						});
+					}
+				},
+			});
 		} else {
 			this.frm.set_value({
 				[qty_field]: 0,

@@ -18,21 +18,16 @@ force_fields = ["customer_name", "fabric_item_name", "fabric_material",
 
 
 class CoatingOrder(TextileOrder):
-	@property
-	def fabric_stock_qty(self):
-		return self.get_fabric_stock_qty(self.fabric_item, self.fabric_warehouse)
-
-	@property
-	def fabric_available_qty(self):
-		return self.get_fabric_available_qty(self.fabric_item, self.fabric_warehouse)
-
 	def onload(self):
+		self.set_fabric_stock_qty()
+
 		if self.docstatus == 0:
 			self.set_missing_values()
 			self.calculate_totals()
 
 	def validate(self):
 		self.set_missing_values()
+		self.set_fabric_stock_qty()
 		self.validate_dates()
 		self.validate_customer()
 		self.validate_pretreatment_order()

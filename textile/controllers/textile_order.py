@@ -164,29 +164,22 @@ class TextileOrder(TransactionBase):
 
 		return previous.get(fabric_field) != self.get(fabric_field) or previous.get("customer") != self.customer
 
-	def get_fabric_stock_qty(self, fabric_item, fabric_warehouse):
-		if not (fabric_item and fabric_warehouse):
-			return 0
+	def set_fabric_stock_qty(self, prefix=""):
+		"""Stored when the order is saved, and today's figures when it's loaded"""
+		bin_details = self.get_order_bin_details(self.get(prefix + "fabric_item"), self.fabric_warehouse)
+		self.set(prefix + "fabric_stock_qty", bin_details.actual_qty)
+		self.set(prefix + "fabric_available_qty", bin_details.available_qty)
 
-		bin_details = get_bin_details(fabric_item, fabric_warehouse)
-		return flt(bin_details.get("actual_qty"))
-
-	def get_fabric_available_qty(self, fabric_item, fabric_warehouse):
-		if not (fabric_item and fabric_warehouse):
-			return 0
-
-		return self.get_available_qty(fabric_item, fabric_warehouse)
-
-	def get_available_qty(self, item_code, warehouse):
+	def get_order_bin_details(self, item_code, warehouse):
 		"""Fields and rows share the order's context and lookups"""
-		from erpnext.stock.stock_availability import get_stock_availability
+		if self.get("_stock_availability_args") is None:
+			self._stock_availability_args = frappe._dict({
+				"doctype": self.doctype,
+				"stock_availability_cache": {},
+				**self.get_stock_availability_context(),
+			})
 
-		if self.get("_stock_availability_context") is None:
-			self._stock_availability_context = self.get_stock_availability_context()
-			self._stock_availability_cache = {}
-
-		return get_stock_availability(item_code, warehouse, cache=self._stock_availability_cache,
-			**self._stock_availability_context).available_qty
+		return get_bin_details(item_code, warehouse, self._stock_availability_args)
 
 	def get_stock_availability_context(self):
 		context = frappe._dict({"customer": self.customer, "sales_orders": [], "work_orders": []})

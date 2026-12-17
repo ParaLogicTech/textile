@@ -34,19 +34,13 @@ class PretreatmentOrder(TextileOrder):
 	customer_reassignment_link_field = "pretreatment_order"
 	customer_reassignment_settings = "Fabric Pretreatment Settings"
 
-	@property
-	def greige_fabric_stock_qty(self):
-		return self.get_fabric_stock_qty(self.greige_fabric_item, self.fabric_warehouse)
-
-	@property
-	def greige_fabric_available_qty(self):
-		return self.get_fabric_available_qty(self.greige_fabric_item, self.fabric_warehouse)
-
 	def get_feed(self):
 		if self.get("title"):
 			return self.title
 
 	def onload(self):
+		self.set_fabric_stock_qty("greige_")
+
 		if self.docstatus == 0:
 			self.set_missing_values()
 			self.calculate_totals()
@@ -58,6 +52,7 @@ class PretreatmentOrder(TextileOrder):
 
 	def validate(self):
 		self.set_missing_values()
+		self.set_fabric_stock_qty("greige_")
 		self.validate_dates()
 		self.validate_customer()
 		self.validate_fabric_items()
