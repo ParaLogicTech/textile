@@ -672,6 +672,8 @@ class PretreatmentOrder(TextileOrder):
 				self.status = "To Produce"
 			elif self.delivery_status == "To Deliver":
 				self.status = "To Deliver"
+			elif self.has_work_order_to_pack():
+				self.status = "To Close"
 			else:
 				self.status = "Completed"
 
@@ -682,6 +684,15 @@ class PretreatmentOrder(TextileOrder):
 
 		if update:
 			self.db_set('status', self.status, update_modified=update_modified)
+
+	def has_work_order_to_pack(self):
+		# Packed in full from other stock or overproduced: closing the order stops these Work Orders
+		return bool(frappe.db.exists("Work Order", {
+			"pretreatment_order": self.name,
+			"docstatus": 1,
+			"status": ["not in", ["Stopped", "Completed"]],
+			"packing_status": "To Pack",
+		}))
 
 	def update_status(self, status):
 		self.set_status(status=status)
