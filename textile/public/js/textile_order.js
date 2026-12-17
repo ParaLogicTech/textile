@@ -53,7 +53,6 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 		let fabric_item = this.frm.doc[fabric_field];
 
 		if (fabric_item && this.frm.doc.fabric_warehouse) {
-			// Available for the customer: the order's own Work Orders come only after it's submitted
 			return erpnext.utils.get_multilple_bin_details([fabric_item], this.frm.doc.fabric_warehouse, (r) => {
 				let bin_details = r.message[fabric_item] || {};
 				this.frm.set_value({

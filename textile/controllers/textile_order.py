@@ -178,7 +178,7 @@ class TextileOrder(TransactionBase):
 		return self.get_available_qty(fabric_item, fabric_warehouse)
 
 	def get_available_qty(self, item_code, warehouse):
-		"""The order's fields and rows share its context and the lookups for an item and warehouse"""
+		"""Fields and rows share the order's context and lookups"""
 		from erpnext.stock.stock_availability import get_stock_availability
 
 		if self.get("_stock_availability_context") is None:
@@ -189,12 +189,11 @@ class TextileOrder(TransactionBase):
 			**self._stock_availability_context).available_qty
 
 	def get_stock_availability_context(self):
-		"""The customer, and the Sales Orders and Work Orders made from this order"""
 		context = frappe._dict({"customer": self.customer, "sales_orders": [], "work_orders": []})
 		if self.is_new():
 			return context
 
-		# Sales Order Items and Work Orders link the order by a field named after it
+		# Linked by a field named after the order's DocType
 		link_field = frappe.scrub(self.doctype)
 		if frappe.get_meta("Sales Order Item").has_field(link_field):
 			context.sales_orders = frappe.get_all("Sales Order Item", filters={
