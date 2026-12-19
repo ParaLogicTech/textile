@@ -320,6 +320,8 @@ class TextileOrder(TransactionBase):
 		operations_data = frappe.db.sql(f"""
 			select
 				woo.operation,
+				sum(wo.producible_qty) as producible_qty,
+				sum(wo.material_transferred_for_manufacturing) as material_transferred_for_manufacturing,
 				sum(woo.completed_qty) as completed_qty,
 				sum(woo.process_loss_qty) as process_loss_qty,
 				sum(woo.previous_loss_qty) as previous_loss_qty
@@ -327,7 +329,7 @@ class TextileOrder(TransactionBase):
 			inner join `tabWork Order` wo on wo.name = woo.parent
 			where wo.`{reference_fieldname}` = %(name)s and wo.docstatus = 1 {item_conditions}
 			group by woo.operation
-			order by woo.idx
+			order by max(woo.idx), min(woo.idx)
 		""", args, as_dict=1)
 
 		for row in operations_data:

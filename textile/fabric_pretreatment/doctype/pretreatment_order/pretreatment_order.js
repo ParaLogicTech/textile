@@ -251,7 +251,12 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 			});
 
 			for (let row of this.frm.doc.__onload.progress_data.operations || []) {
-				erpnext.manufacturing.show_progress_for_operation(this.frm.doc.__onload.progress_data, row, this.frm, {
+				let operation_progress = {
+					...this.frm.doc.__onload.progress_data,
+					producible_qty: row.producible_qty,
+					material_transferred_for_manufacturing: row.material_transferred_for_manufacturing,
+				};
+				erpnext.manufacturing.show_progress_for_operation(operation_progress, row, this.frm, {
 					process_loss_label: __("Shrinked"),
 				});
 			}
