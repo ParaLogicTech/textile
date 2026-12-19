@@ -251,7 +251,6 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 			});
 
 			for (let row of this.frm.doc.__onload.progress_data.operations || []) {
-				// Compare each operation only with the Work Orders that have it
 				let operation_progress = {
 					...this.frm.doc.__onload.progress_data,
 					producible_qty: row.producible_qty,

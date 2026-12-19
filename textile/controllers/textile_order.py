@@ -317,7 +317,6 @@ class TextileOrder(TransactionBase):
 			"operations": []
 		})
 
-		# Producible and transferred qty only of the Work Orders that have the operation
 		operations_data = frappe.db.sql(f"""
 			select
 				woo.operation,
