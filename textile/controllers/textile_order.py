@@ -317,9 +317,12 @@ class TextileOrder(TransactionBase):
 			"operations": []
 		})
 
+		# Producible and transferred qty only of the Work Orders that have the operation
 		operations_data = frappe.db.sql(f"""
 			select
 				woo.operation,
+				sum(wo.producible_qty) as producible_qty,
+				sum(wo.material_transferred_for_manufacturing) as material_transferred_for_manufacturing,
 				sum(woo.completed_qty) as completed_qty,
 				sum(woo.process_loss_qty) as process_loss_qty,
 				sum(woo.previous_loss_qty) as previous_loss_qty
