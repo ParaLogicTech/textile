@@ -288,6 +288,7 @@ class TextileOrder(TransactionBase):
 				sum(wo.qty) as qty,
 				sum(wo.producible_qty) as producible_qty,
 				sum(wo.material_transferred_for_manufacturing) as material_transferred_for_manufacturing,
+				sum(if(wo.skip_transfer, wo.producible_qty, wo.material_transferred_for_manufacturing)) as ready_to_produce_qty,
 				sum(wo.completed_qty) as completed_qty,
 				sum(wo.produced_qty) as produced_qty,
 				sum(wo.process_loss_qty) as process_loss_qty,
@@ -306,6 +307,7 @@ class TextileOrder(TransactionBase):
 			"stock_uom": cstr(uom),
 			"producible_qty": flt(totals.producible_qty),
 			"material_transferred_for_manufacturing": flt(totals.material_transferred_for_manufacturing),
+			"ready_to_produce_qty": flt(totals.ready_to_produce_qty),
 			"completed_qty": flt(totals.completed_qty),
 			"produced_qty": flt(totals.produced_qty),
 			"process_loss_qty": flt(totals.process_loss_qty),
@@ -321,7 +323,7 @@ class TextileOrder(TransactionBase):
 			select
 				woo.operation,
 				sum(wo.producible_qty) as producible_qty,
-				sum(wo.material_transferred_for_manufacturing) as material_transferred_for_manufacturing,
+				sum(if(wo.skip_transfer, wo.producible_qty, wo.material_transferred_for_manufacturing)) as ready_to_produce_qty,
 				sum(woo.completed_qty) as completed_qty,
 				sum(woo.process_loss_qty) as process_loss_qty,
 				sum(woo.previous_loss_qty) as previous_loss_qty
