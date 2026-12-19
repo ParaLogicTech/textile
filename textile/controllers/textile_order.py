@@ -282,12 +282,13 @@ class TextileOrder(TransactionBase):
 			item_conditions += " and wo.production_item in %(item_codes)s"
 
 		args = {"name": self.name, "item_codes": item_codes}
+		transferred_or_producible_qty = "if(wo.skip_transfer, wo.producible_qty, wo.material_transferred_for_manufacturing)"
 
 		totals = frappe.db.sql(f"""
 			select
 				sum(wo.qty) as qty,
 				sum(wo.producible_qty) as producible_qty,
-				sum(wo.material_transferred_for_manufacturing) as material_transferred_for_manufacturing,
+				sum({transferred_or_producible_qty}) as material_transferred_for_manufacturing,
 				sum(wo.completed_qty) as completed_qty,
 				sum(wo.produced_qty) as produced_qty,
 				sum(wo.process_loss_qty) as process_loss_qty,
@@ -321,7 +322,7 @@ class TextileOrder(TransactionBase):
 			select
 				woo.operation,
 				sum(wo.producible_qty) as producible_qty,
-				sum(wo.material_transferred_for_manufacturing) as material_transferred_for_manufacturing,
+				sum({transferred_or_producible_qty}) as material_transferred_for_manufacturing,
 				sum(woo.completed_qty) as completed_qty,
 				sum(woo.process_loss_qty) as process_loss_qty,
 				sum(woo.previous_loss_qty) as previous_loss_qty
