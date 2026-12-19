@@ -127,6 +127,8 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 		let doc = this.frm.doc;
 
 		if (doc.docstatus == 1) {
+			this.add_production_tracker_button("pretreatment_order");
+
 			if (doc.__onload?.work_order) {
 				this.frm.add_custom_button(__('Open Work Order'), () => {
 					return frappe.set_route("Form", "Work Order", doc.__onload.work_order);

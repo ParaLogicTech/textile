@@ -114,6 +114,10 @@ update_stock_entry_from_work_order = [
 	"textile.overrides.stock_entry_hooks.update_stock_entry_from_work_order"
 ]
 
+update_production_tracker_stages = [
+	"textile.overrides.production_tracker_hooks.update_production_tracker_stages",
+]
+
 update_packing_slip_from_sales_order_mapper = [
 	"textile.overrides.sales_order_hooks.update_sales_order_mapper",
 ]
