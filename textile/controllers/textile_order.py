@@ -330,7 +330,7 @@ class TextileOrder(TransactionBase):
 			inner join `tabWork Order` wo on wo.name = woo.parent
 			where wo.`{reference_fieldname}` = %(name)s and wo.docstatus = 1 {item_conditions}
 			group by woo.operation
-			order by woo.idx
+			order by max(woo.idx), min(woo.idx)
 		""", args, as_dict=1)
 
 		for row in operations_data:
