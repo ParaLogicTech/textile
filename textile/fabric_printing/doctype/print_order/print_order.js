@@ -308,7 +308,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 		let doc = this.frm.doc;
 
 		if (doc.docstatus == 1) {
-			this.add_production_tracker_button("print_order");
+			this.add_tracker_buttons("print_order");
 
 			if (doc.per_work_ordered > 0) {
 				this.frm.add_custom_button(__("Work Order List"), () => this.show_work_orders());

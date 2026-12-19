@@ -1,4 +1,4 @@
-from erpnext.stock.report.item_tracker import get_dimension_fields
+from erpnext.stock.report.order_tracker import get_dimension_fields
 
 OPEN_WORK_ORDER = "wo.docstatus = 1 and wo.status in ('Not Started', 'In Process', 'To Pack')"
 

@@ -1,4 +1,4 @@
-erpnext.item_tracker.add_filters("Production Tracker", ["Print Order", "Pretreatment Order"].map((doctype) => ({
+let order_filters = ["Print Order", "Pretreatment Order"].map((doctype) => ({
 	fieldname: frappe.scrub(doctype),
 	label: doctype,
 	fieldtype: "Link",
@@ -11,4 +11,8 @@ erpnext.item_tracker.add_filters("Production Tracker", ["Print Order", "Pretreat
 			},
 		};
 	},
-})));
+}));
+
+for (let report of ["Sales Tracker", "Production Tracker"]) {
+	erpnext.order_tracker.add_filters(report, order_filters);
+}

@@ -99,18 +99,20 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 		}, __("Reassign"));
 	}
 
-	add_production_tracker_button(filter_fieldname) {
-		this.frm.add_custom_button(__("Production Tracker"), () => {
-			frappe.route_options = {
-				company: this.frm.doc.company,
-				date_based_on: "start",
-				from_date: this.frm.doc.transaction_date,
-				to_date: frappe.datetime.get_today(),
-				[filter_fieldname]: this.frm.doc.name,
-				stage: "",
-			};
-			frappe.set_route("query-report", "Production Tracker");
-		}, __("View"));
+	add_tracker_buttons(filter_fieldname) {
+		for (let report of ["Sales Tracker", "Production Tracker"]) {
+			this.frm.add_custom_button(__(report), () => {
+				frappe.route_options = {
+					company: this.frm.doc.company,
+					date_based_on: "start",
+					from_date: this.frm.doc.transaction_date,
+					to_date: frappe.datetime.get_today(),
+					[filter_fieldname]: this.frm.doc.name,
+					stage: "",
+				};
+				frappe.set_route("query-report", report);
+			}, __("View"));
+		}
 	}
 
 	reassign_customer() {
