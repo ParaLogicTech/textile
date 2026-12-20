@@ -3,7 +3,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import cstr, flt, add_days
+from frappe.utils import cstr, flt
 from erpnext.manufacturing.report.production_register.production_register import ProductionRegister
 from erpnext.setup.doctype.uom_conversion_factor.uom_conversion_factor import get_uom_conv_factor
 
@@ -16,6 +16,9 @@ class PrintProductionRegister(ProductionRegister):
 	def validate_filters(self):
 		super().validate_filters()
 		self.filters.based_on = "Manufacture Entry"
+
+	def get_document_filters(self):
+		return {**super().get_document_filters(), "print_order": "Print Order"}
 
 	def set_fieldnames(self):
 		super().set_fieldnames()
@@ -130,11 +133,7 @@ class PrintProductionRegister(ProductionRegister):
 		return super().fieldname_to_doctype(fieldname)
 
 	def get_chart_data(self):
-		dates = []
-		current_date = self.filters.from_date
-		while current_date <= self.filters.to_date:
-			dates.append(current_date)
-			current_date = add_days(current_date, 1)
+		dates = self.get_chart_dates()
 
 		grand_totals = {}
 		process_totals = {}

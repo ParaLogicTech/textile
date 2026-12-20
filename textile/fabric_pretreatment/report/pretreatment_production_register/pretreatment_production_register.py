@@ -13,6 +13,9 @@ def execute(filters=None):
 
 
 class PretreatmentProductionRegister(ProductionRegister):
+	def get_document_filters(self):
+		return {**super().get_document_filters(), "pretreatment_order": "Pretreatment Order"}
+
 	def set_fieldnames(self):
 		super().set_fieldnames()
 		self.qty_fields += ["length", "area", "net_weight"]

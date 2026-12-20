@@ -128,6 +128,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 
 		if (doc.docstatus == 1) {
 			this.add_tracker_buttons("pretreatment_order");
+			this.add_production_register_button("Pretreatment Production Register", "pretreatment_order");
 
 			if (doc.__onload?.work_order) {
 				this.frm.add_custom_button(__('Open Work Order'), () => {
