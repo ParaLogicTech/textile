@@ -108,9 +108,8 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 			this.frm.add_custom_button(__(report), () => {
 				frappe.route_options = {
 					company: this.frm.doc.company,
-					date_based_on: "start",
-					from_date: this.frm.doc.transaction_date,
-					to_date: frappe.datetime.get_today(),
+					from_date: "",
+					to_date: "",
 					[filter_fieldname]: this.frm.doc.name,
 					stage: "",
 				};
