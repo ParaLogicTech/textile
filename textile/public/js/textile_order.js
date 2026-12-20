@@ -101,7 +101,7 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 
 	add_tracker_buttons(filter_fieldname) {
 		for (let report of ["Sales Tracker", "Production Tracker"]) {
-			if (!erpnext.utils.can_open_report(report)) {
+			if (!erpnext.utils.has_report_permission(report)) {
 				continue;
 			}
 
