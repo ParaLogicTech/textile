@@ -101,6 +101,10 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 
 	add_tracker_buttons(filter_fieldname) {
 		for (let report of ["Sales Tracker", "Production Tracker"]) {
+			if (!erpnext.utils.can_open_report(report)) {
+				continue;
+			}
+
 			this.frm.add_custom_button(__(report), () => {
 				frappe.route_options = {
 					company: this.frm.doc.company,
