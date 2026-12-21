@@ -186,7 +186,7 @@ stock_entry_get_item_details = "textile.overrides.item_details_hooks.stock_entry
 
 get_price_list_rate = "textile.overrides.item_details_hooks.get_price_list_rate"
 
-# A print or coating order's stock entries on one day count as one pick in reorder planning
+# One pick per print or coating order and day
 reorder_pick_fields = ["print_order", "coating_order"]
 
 scheduler_events = {
