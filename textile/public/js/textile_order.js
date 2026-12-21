@@ -108,15 +108,30 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 			this.frm.add_custom_button(__(report), () => {
 				frappe.route_options = {
 					company: this.frm.doc.company,
-					date_based_on: "start",
-					from_date: this.frm.doc.transaction_date,
-					to_date: frappe.datetime.get_today(),
+					from_date: "",
+					to_date: "",
 					[filter_fieldname]: this.frm.doc.name,
 					stage: "",
 				};
 				frappe.set_route("query-report", report);
 			}, __("View"));
 		}
+	}
+
+	add_production_register_button(report_name, filter_fieldname) {
+		if (!erpnext.utils.has_report_permission(report_name)) {
+			return;
+		}
+
+		this.frm.add_custom_button(__(report_name), () => {
+			frappe.route_options = {
+				company: this.frm.doc.company,
+				from_date: "",
+				to_date: "",
+				[filter_fieldname]: this.frm.doc.name,
+			};
+			frappe.set_route("query-report", report_name);
+		}, __("View"));
 	}
 
 	reassign_customer() {
