@@ -192,6 +192,9 @@ stock_entry_get_item_details = "textile.overrides.item_details_hooks.stock_entry
 
 get_price_list_rate = "textile.overrides.item_details_hooks.get_price_list_rate"
 
+# One pick per print or coating order and day
+reorder_pick_fields = ["print_order", "coating_order"]
+
 scheduler_events = {
 	"hourly_long": [
 		"textile.textile.doctype.textile_email_digest.textile_email_digest.send_textile_email_digest",
