@@ -1,6 +1,17 @@
+import io
+
 import frappe
+from erpnext.manufacturing.doctype.production_plan.test_production_plan import make_bom
 from erpnext.stock.doctype.item.test_item import make_item
+from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import add_days, nowdate
+from PIL import Image
+
+COMPANY = "_Test Company"
+FABRIC_WAREHOUSE = "_Test Warehouse - _TC"
+WIP_WAREHOUSE = "_Test Warehouse 1 - _TC"
+FG_WAREHOUSE = "_Test Warehouse 2 - _TC"
 
 CUSTOMER = "_Test Customer"
 CUSTOMER_GROUP = "_Test Customer Group"
@@ -24,6 +35,7 @@ SOFTENER = "_Test Textile Softener"
 SINGEING = "_Test Textile Singeing"
 DESIZING = "_Test Textile Desizing"
 BLEACHING = "_Test Textile Bleaching"
+CHEMICAL = "_Test Textile Chemical"
 
 
 class TextileTestCase(FrappeTestCase):
@@ -75,3 +87,40 @@ def make_textile_item(item_code, textile_item_type, **values):
 		"textile_item_type": textile_item_type,
 		**values,
 	})
+
+
+def make_component_bom(component):
+	"""Process components are made from a chemical, one for one"""
+	make_item(CHEMICAL, {"item_group": "_Test Item Group", "stock_uom": "Meter", "is_stock_item": 1})
+	return make_bom(item=component, raw_materials=[CHEMICAL], rate=1)
+
+
+def make_order(doctype, **values):
+	return frappe.get_doc({
+		"doctype": doctype,
+		"company": COMPANY,
+		"customer": CUSTOMER,
+		"transaction_date": nowdate(),
+		"delivery_date": add_days(nowdate(), 7),
+		"fabric_warehouse": FABRIC_WAREHOUSE,
+		"source_warehouse": FABRIC_WAREHOUSE,
+		"wip_warehouse": WIP_WAREHOUSE,
+		"fg_warehouse": FG_WAREHOUSE,
+		**values,
+	})
+
+
+def add_stock(item_code, qty):
+	make_stock_entry(item_code=item_code, target=FABRIC_WAREHOUSE, qty=qty, basic_rate=10)
+
+
+def make_design_image(width, height):
+	"""Its size is in inches: a design has 10 pixels per inch"""
+	content = io.BytesIO()
+	Image.new("RGB", (width * 10, height * 10), "red").save(content, "PNG")
+
+	return frappe.get_doc({
+		"doctype": "File",
+		"file_name": "_test_textile_design.png",
+		"content": content.getvalue(),
+	}).insert().file_url
