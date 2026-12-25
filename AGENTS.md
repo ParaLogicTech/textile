@@ -21,6 +21,8 @@ use erpnext, crm and frappe, never an app above it.
 - **Hooks**: code that hooks into another app lives in `textile/overrides/`, one `<doctype>_hooks.py` and
   `<doctype>_hooks.js` per DocType (flat layout). erpnext's fork provides `update_*` hooks (mappers, item details,
   defaults) that textile registers in `hooks.py`; prefer those over overriding a whole method.
+- **Whitelisted methods** are for desk users (`desk_only_whitelist` in `hooks.py`). Mark one that website users need
+  with `@frappe.whitelist(allow_website=True)`, as `get_rotated_image` is for print formats.
 - **Custom Fields** on other apps' DocTypes are listed by name in the `fixtures` filter in `hooks.py`. Add new ones to
   that list and export with `bench --site <site> export-fixtures --app textile`. Keep the filter by name so it doesn't
   capture other apps' customisations.
