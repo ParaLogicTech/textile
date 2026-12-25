@@ -1,0 +1,207 @@
+name: Server
+
+on:
+  push:
+    branches:
+      - version-15
+    paths-ignore:
+      - "**.md"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+  schedule:
+    # Weekly, Sunday 00:00 UTC, to catch frappe, crm and erpnext changes that break textile
+    - cron: "0 0 * * 0"
+  workflow_dispatch:
+    inputs:
+      frappe_repo:
+        description: "Frappe repository to test against (e.g. a fork with a pending change)"
+        default: "ParaLogicTech/frappe"
+        type: string
+      frappe_branch:
+        description: "Frappe branch"
+        default: "version-15"
+        type: string
+      crm_repo:
+        description: "CRM repository to test against (e.g. a fork with a pending change)"
+        default: "ParaLogicTech/crm"
+        type: string
+      crm_branch:
+        description: "CRM branch"
+        default: "version-15"
+        type: string
+      erpnext_repo:
+        description: "ERPNext repository to test against (e.g. a fork with a pending change)"
+        default: "ParaLogicTech/erpnext"
+        type: string
+      erpnext_branch:
+        description: "ERPNext branch"
+        default: "version-15"
+        type: string
+
+concurrency:
+  group: server-${{ github.event_name }}-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    services:
+      mariadb:
+        image: mariadb:10.6.24
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
+
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+
+      - name: Check for valid Python & Merge Conflicts
+        run: |
+          python3 -m compileall -q -f "${GITHUB_WORKSPACE}"
+          if grep -lr --exclude-dir=node_modules "^<<<<<<< " "${GITHUB_WORKSPACE}"
+              then echo "Found merge conflicts"
+              exit 1
+          fi
+
+      - name: Setup Bench
+        uses: ./.github/actions/setup-bench
+        with:
+          frappe_repo: ${{ inputs.frappe_repo }}
+          frappe_branch: ${{ inputs.frappe_branch }}
+          crm_repo: ${{ inputs.crm_repo }}
+          crm_branch: ${{ inputs.crm_branch }}
+          erpnext_repo: ${{ inputs.erpnext_repo }}
+          erpnext_branch: ${{ inputs.erpnext_branch }}
+          github_token: ${{ github.token }}
+
+      # A fresh install marks patches as done, so this checks that syncing again works, not the patches
+      - name: Migrate
+        working-directory: /home/runner/frappe-bench
+        run: bench --site test_site migrate
+
+      # compileall only checks syntax: this catches imports of names that no longer exist in frappe, crm or erpnext
+      - name: Import All Modules
+        working-directory: /home/runner/frappe-bench/sites
+        run: |
+          ../env/bin/python - <<'EOF'
+          import importlib
+          import pkgutil
+          import sys
+
+          import frappe
+
+          frappe.init(site="test_site", sites_path=".")
+          frappe.connect()
+
+          import textile
+
+          failed = []
+          count = 0
+
+          def on_package_error(name):
+              failed.append((name, repr(sys.exc_info()[1])))
+
+          for module in pkgutil.walk_packages(textile.__path__, "textile.", onerror=on_package_error):
+              count += 1
+              try:
+                  importlib.import_module(module.name)
+              except Exception as e:
+                  failed.append((module.name, repr(e)))
+
+          frappe.db.rollback()
+          frappe.destroy()
+
+          print(f"Imported {count - len(failed)} of {count} modules")
+          for name, error in failed:
+              print(f"::error::{name}: {error}")
+
+          sys.exit(1 if failed else 0)
+          EOF
+
+      - name: Build
+        working-directory: /home/runner/frappe-bench
+        run: bench build
+
+      - name: Show bench output
+        if: ${{ always() }}
+        run: |
+          # an earlier failure has no bench output to show
+          cd /home/runner/frappe-bench 2>/dev/null || exit 0
+          cat bench_start.log || true
+          for f in logs/*.log*; do
+            echo "Printing log: $f"
+            cat "$f"
+          done
+
+  # Updates a site from the code before the change to the code after it, as a deploy does: a site installed from
+  # the base commit, then migrated on this commit. This runs the new patches and syncs changed DocTypes over an
+  # existing schema, which the install job can't check (a fresh install marks every patch as done).
+  # The site only has before_tests' records, so patches that depend on client data still need a migrate on a site copy.
+  patch:
+    name: Patch
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    services:
+      mariadb:
+        image: mariadb:10.6.24
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
+
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # textile is installed from a copy of the base commit. The checkout stays on the commit under test, so the steps
+      # below (and the Setup Bench action) are this commit's
+      - name: Check Out Base Commit
+        run: |
+          git worktree add -q --detach "${RUNNER_TEMP}/textile-base" "${BASE_SHA}"
+          git -C "${RUNNER_TEMP}/textile-base" log -1 --format="Installing from %h %s"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+      - name: Setup Bench
+        uses: ./.github/actions/setup-bench
+        with:
+          github_token: ${{ github.token }}
+          app_path: ${{ runner.temp }}/textile-base
+
+      - name: Update to This Commit
+        working-directory: /home/runner/frappe-bench
+        run: |
+          git -C apps/textile fetch -q "${GITHUB_WORKSPACE}" HEAD
+          git -C apps/textile checkout -q --detach FETCH_HEAD
+          git -C apps/textile log -1 --format="Migrating to %h %s"
+          bench setup requirements --python
+
+      - name: Migrate
+        working-directory: /home/runner/frappe-bench
+        run: bench --site test_site migrate
+
+      - name: Show bench output
+        if: ${{ always() }}
+        run: |
+          # an earlier failure has no bench output to show
+          cd /home/runner/frappe-bench 2>/dev/null || exit 0
+          cat bench_start.log || true
+          for f in logs/*.log*; do
+            echo "Printing log: $f"
+            cat "$f"
+          done
