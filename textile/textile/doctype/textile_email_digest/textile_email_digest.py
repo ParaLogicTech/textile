@@ -51,7 +51,7 @@ class TextileEmailDigest(Document):
 		return user_list
 
 	@frappe.whitelist()
-	def send(self, is_background=False):
+	def send(self, is_background: bool | None = False):
 		if not self.email_template:
 			if not is_background:
 				frappe.throw(_("Please set Email Template first"))
@@ -84,7 +84,7 @@ class TextileEmailDigest(Document):
 		)
 
 	@frappe.whitelist()
-	def get_preview_html(self, date=None):
+	def get_preview_html(self, date: str | None = None):
 		if not self.email_template:
 			frappe.throw(_("Please set Email Template first"))
 

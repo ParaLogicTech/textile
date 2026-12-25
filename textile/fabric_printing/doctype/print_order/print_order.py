@@ -12,6 +12,7 @@ from erpnext.stock.get_item_details import get_default_cost_center, get_default_
 from frappe import _
 from frappe.desk.notifications import clear_doctype_notifications
 from frappe.desk.reportview import get_filters_cond, get_match_cond
+from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.utils import cint, flt, round_up
 from PIL import Image
@@ -1209,7 +1210,7 @@ def get_order_defaults_from_customer(customer: str):
 
 
 @frappe.whitelist()
-def update_status(print_order, status):
+def update_status(print_order: str, status: str):
 	if not frappe.has_permission("Print Order", "submit"):
 		frappe.throw(_("Not Permitted"), frappe.PermissionError)
 
@@ -1227,7 +1228,7 @@ def update_status(print_order, status):
 
 
 @frappe.whitelist()
-def close_or_unclose_print_orders(names, status):
+def close_or_unclose_print_orders(names: str | list, status: str):
 	if isinstance(names, str):
 		names = json.loads(names)
 
@@ -1236,7 +1237,7 @@ def close_or_unclose_print_orders(names, status):
 
 
 @frappe.whitelist()
-def start_print_order(print_order, fabric_transfer_qty=None):
+def start_print_order(print_order: str, fabric_transfer_qty: float | None = None):
 	from erpnext.stock.stock_ledger import get_allow_negative_stock
 
 	frappe.has_permission("Print Order", "write", throw=True)
@@ -1266,7 +1267,7 @@ def start_print_order(print_order, fabric_transfer_qty=None):
 
 
 @frappe.whitelist()
-def create_design_items_and_boms(print_order):
+def create_design_items_and_boms(print_order: str | Document):
 	if isinstance(print_order, str):
 		doc = frappe.get_doc("Print Order", print_order)
 	else:
@@ -1288,7 +1289,7 @@ def create_design_items_and_boms(print_order):
 
 
 @frappe.whitelist()
-def make_sales_order(source_name, target_doc=None):
+def make_sales_order(source_name: str, target_doc: str | Document | None = None):
 	return _make_sales_order(source_name, target_doc)
 
 
@@ -1345,14 +1346,18 @@ def _make_sales_order(source_name, target_doc=None, ignore_permissions=False):
 
 
 @frappe.whitelist()
-def create_work_orders(print_order, publish_progress=True):
+def create_work_orders(print_order: str, publish_progress: bool | None = True):
 	doc = frappe.get_doc("Print Order", print_order)
 	doc.create_work_orders(publish_progress=publish_progress,
 		ignore_permissions=frappe.has_permission("Print Order", "write"))
 
 
 @frappe.whitelist()
-def make_fabric_transfer_entry(print_order, fabric_transfer_qty=None, for_submit=False):
+def make_fabric_transfer_entry(
+	print_order: str | Document,
+	fabric_transfer_qty: float | None = None,
+	for_submit: bool | None = False,
+):
 	if isinstance(print_order, str):
 		doc = frappe.get_doc("Print Order", print_order)
 	else:
@@ -1392,7 +1397,7 @@ def make_fabric_transfer_entry(print_order, fabric_transfer_qty=None, for_submit
 
 
 @frappe.whitelist()
-def make_fabric_reconciliation_entry(print_order, purpose, for_submit=False):
+def make_fabric_reconciliation_entry(print_order: str | Document, purpose: str, for_submit: bool | None = False):
 	if isinstance(print_order, str):
 		doc = frappe.get_doc("Print Order", print_order)
 	else:
@@ -1462,7 +1467,7 @@ def _postprocess_stock_entry(stock_entry, print_order, for_submit=False):
 
 
 @frappe.whitelist()
-def make_packing_slip_for_items(source, target_doc=None):
+def make_packing_slip_for_items(source: str | dict, target_doc: str | Document | None = None):
 	if isinstance(source, str):
 		source = json.loads(source)
 
@@ -1474,7 +1479,11 @@ def make_packing_slip_for_items(source, target_doc=None):
 
 
 @frappe.whitelist()
-def make_packing_slip(source_name, target_doc=None, selected_rows=None):
+def make_packing_slip(
+	source_name: str,
+	target_doc: str | Document | None = None,
+	selected_rows: str | list | None = None,
+):
 	from erpnext.manufacturing.doctype.work_order.work_order import make_packing_slip
 
 	doc = frappe.get_doc("Print Order", source_name)
@@ -1503,7 +1512,7 @@ def make_packing_slip(source_name, target_doc=None, selected_rows=None):
 
 
 @frappe.whitelist()
-def make_delivery_note(source_name, target_doc=None):
+def make_delivery_note(source_name: str, target_doc: str | Document | None = None):
 	from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note_from_packing_slips
 
 	doc = frappe.get_doc("Print Order", source_name)
@@ -1537,7 +1546,7 @@ def make_delivery_note(source_name, target_doc=None):
 
 
 @frappe.whitelist()
-def make_sales_invoice(source_name, target_doc=None):
+def make_sales_invoice(source_name: str, target_doc: str | Document | None = None):
 	from erpnext.controllers.queries import _get_delivery_notes_to_be_billed
 	from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_invoice as invoice_from_delivery_note
 
@@ -1559,7 +1568,7 @@ def make_sales_invoice(source_name, target_doc=None):
 
 
 @frappe.whitelist()
-def make_customer_fabric_stock_entry(source_name, target_doc=None):
+def make_customer_fabric_stock_entry(source_name: str, target_doc: str | Document | None = None):
 	po_doc = frappe.get_doc("Print Order", source_name)
 
 	if po_doc.docstatus != 1:
@@ -1612,7 +1621,13 @@ def get_image_details(
 
 
 @frappe.whitelist()
-def get_fabric_item_details(fabric_item, get_default_process=True, company=None, customer=None, fabric_warehouse=None):
+def get_fabric_item_details(
+	fabric_item: str | None,
+	get_default_process: bool | None = True,
+	company: str | None = None,
+	customer: str | None = None,
+	fabric_warehouse: str | None = None,
+):
 	from textile.utils import get_fabric_item_details
 
 	out = get_fabric_item_details(fabric_item)
@@ -1628,7 +1643,11 @@ def get_fabric_item_details(fabric_item, get_default_process=True, company=None,
 
 
 @frappe.whitelist()
-def get_fabric_item_defaults(company, fabric_item=None, coating_item_separate_process=0):
+def get_fabric_item_defaults(
+	company: str | None,
+	fabric_item: str | None = None,
+	coating_item_separate_process: bool | None = 0,
+):
 	out = frappe._dict()
 
 	printed_warehouses = get_default_warehouses({"textile_item_type": "Printed Design", "company": company})
@@ -1648,10 +1667,10 @@ def get_fabric_item_defaults(company, fabric_item=None, coating_item_separate_pr
 
 @frappe.whitelist()
 def get_default_fabric_warehouse(
-	company,
-	fabric_item=None,
-	coating_item_separate_process=0,
-	fallback_coating_warehouse=True,
+	company: str | None,
+	fabric_item: str | None = None,
+	coating_item_separate_process: bool | None = 0,
+	fallback_coating_warehouse: bool | None = True,
 ):
 	coating_item_separate_process = cint(coating_item_separate_process)
 	fallback_coating_warehouse = cint(fallback_coating_warehouse)
@@ -1678,7 +1697,7 @@ def get_default_fabric_warehouse(
 
 
 @frappe.whitelist()
-def get_default_print_process(fabric_item):
+def get_default_print_process(fabric_item: str | None):
 	fabric_doc = frappe.get_cached_doc("Item", fabric_item) if fabric_item else frappe._dict()
 	out = frappe._dict()
 
@@ -1703,7 +1722,11 @@ def get_default_print_process(fabric_item):
 
 
 @frappe.whitelist()
-def get_process_item_details(process_item, fabric_item=None, get_default_paper=True):
+def get_process_item_details(
+	process_item: str | None,
+	fabric_item: str | None = None,
+	get_default_paper: bool | None = True,
+):
 	process_doc = frappe.get_cached_doc("Item", process_item) if process_item else frappe._dict()
 
 	out = frappe._dict()
@@ -1720,7 +1743,7 @@ def get_process_item_details(process_item, fabric_item=None, get_default_paper=T
 
 
 @frappe.whitelist()
-def get_default_paper_items(fabric_item, process_item):
+def get_default_paper_items(fabric_item: str | None, process_item: str | None):
 	if not fabric_item:
 		frappe.throw(_("Fabric Item not provided"))
 	if not process_item:
@@ -1749,7 +1772,7 @@ def get_default_paper_items(fabric_item, process_item):
 
 
 @frappe.whitelist()
-def get_process_component_details(component_item_code, component_item_field):
+def get_process_component_details(component_item_code: str | None, component_item_field: str):
 	component_item_doc = frappe.get_cached_doc("Item", component_item_code) if component_item_code else frappe._dict()
 
 	out = frappe._dict()
@@ -1773,7 +1796,15 @@ def publish_print_order_progress(print_order, title, progress, total, descriptio
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def get_print_orders_to_be_delivered(doctype, txt, searchfield, start, page_len, filters, as_dict):
+def get_print_orders_to_be_delivered(
+	doctype: str,
+	txt: str,
+	searchfield: str,
+	start: int,
+	page_len: int,
+	filters: dict | None,
+	as_dict: bool,
+):
 	return _get_print_orders_to_be_delivered(doctype, txt, searchfield, start, page_len, filters, as_dict)
 
 
@@ -1813,7 +1844,15 @@ def _get_print_orders_to_be_delivered(doctype="Print Order", txt="", searchfield
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def get_print_orders_to_be_billed(doctype, txt, searchfield, start, page_len, filters, as_dict):
+def get_print_orders_to_be_billed(
+	doctype: str,
+	txt: str,
+	searchfield: str,
+	start: int,
+	page_len: int,
+	filters: dict | None,
+	as_dict: bool,
+):
 	return _get_print_orders_to_be_billed(doctype, txt, searchfield, start, page_len, filters, as_dict)
 
 

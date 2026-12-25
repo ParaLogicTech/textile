@@ -13,7 +13,7 @@ from werkzeug.wrappers import Response
 
 
 @frappe.whitelist(allow_website=True)
-def get_rotated_image(file, get_path=False):
+def get_rotated_image(file: str, get_path: bool | None = False):
 	if not file:
 		frappe.throw(_("File URL not provided"))
 

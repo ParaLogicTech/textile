@@ -22,7 +22,13 @@ class PretreatmentPricingRule(TextilePricingRule):
 
 
 @frappe.whitelist()
-def get_pretreatment_rate(design_item, price_list, customer=None, uom=None, conversion_factor=None):
+def get_pretreatment_rate(
+	design_item: str,
+	price_list: str | None,
+	customer: str | None = None,
+	uom: str | None = None,
+	conversion_factor: float | None = None,
+):
 	pretreatment_rate = PretreatmentPricingRule.get_applied_rule(design_item, price_list, customer)["rule_rate"]
 
 	item = frappe.get_cached_doc("Item", design_item)
@@ -40,7 +46,7 @@ def get_pretreatment_rate(design_item, price_list, customer=None, uom=None, conv
 
 
 @frappe.whitelist()
-def get_pretreatment_rate_breakup(item_code, price_list, customer=None):
+def get_pretreatment_rate_breakup(item_code: str, price_list: str | None, customer: str | None = None):
 	from textile.controllers.textile_pricing_rule import get_fabric_rate
 
 	out = PretreatmentPricingRule.get_applied_rule(item_code, price_list, customer)
