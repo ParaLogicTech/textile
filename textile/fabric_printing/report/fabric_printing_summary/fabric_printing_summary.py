@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 # Copyright (c) 2023, ParaLogic and contributors
 # For license information, please see license.txt
 import frappe
@@ -10,7 +12,7 @@ def execute(filters=None):
 
 
 class FabricPrintingSummary:
-	transaction_fields = [
+	transaction_fields: ClassVar = [
 		"received_qty",
 		"no_of_orders",
 		"ordered_qty",
@@ -22,7 +24,7 @@ class FabricPrintingSummary:
 		"delivered_qty",
 	]
 
-	sum_fields = transaction_fields + [
+	sum_fields: ClassVar = transaction_fields + [
 		"production_backlog_qty",
 		"packing_backlog_qty",
 		"delivery_backlog_qty",

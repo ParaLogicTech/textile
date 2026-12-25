@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 import frappe
 from erpnext.stock.doctype.item.item import Item
 from frappe import _
@@ -205,7 +207,7 @@ class ItemDP(Item):
 		if tariff_number:
 			self.customs_tariff_number = tariff_number
 
-	_printed_design_cant_change_fields = [
+	_printed_design_cant_change_fields: ClassVar = [
 		"fabric_item", "design_width", "design_height", "image", "is_customer_provided_item", "customer",
 	]
 

@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 import frappe
 from frappe.model.document import Document
 from frappe.utils import cint, flt
@@ -7,8 +9,8 @@ class TextilePricingRule(Document):
 	doctype = ""
 	cache_field = ""
 
-	match_fields = ["price_list", "customer_group", "fabric_material", "fabric_type"]
-	range_fields = ["fabric_width", "fabric_gsm"]
+	match_fields: ClassVar = ["price_list", "customer_group", "fabric_material", "fabric_type"]
+	range_fields: ClassVar = ["fabric_width", "fabric_gsm"]
 
 	filter_fields = (
 		match_fields

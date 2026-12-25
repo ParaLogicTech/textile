@@ -444,7 +444,7 @@ class PretreatmentOrder(TextileOrder):
 			wo_items += so_doc.get_work_order_items(item_condition=lambda d: d.pretreatment_order == self.name)
 
 		wo_docs = []
-		for i, d in enumerate(wo_items):
+		for d in wo_items:
 			wo_docs += _create_work_orders(
 				[d],
 				company=self.company,
