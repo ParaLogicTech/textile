@@ -1,15 +1,15 @@
+import io
+import mimetypes
+import os
+from urllib.parse import quote
+
 import frappe
 from frappe import _
+from frappe.core.doctype.file.utils import delete_file, get_local_image
 from frappe.utils import cint
-from frappe.core.doctype.file.utils import get_local_image
 from frappe.utils.user import is_website_user
-from frappe.core.doctype.file.utils import delete_file
 from werkzeug.utils import send_file
 from werkzeug.wrappers import Response
-from urllib.parse import quote
-import io
-import os
-import mimetypes
 
 
 @frappe.whitelist(allow_website=True)
@@ -83,7 +83,7 @@ def get_file_id(file_url, attached_to_doctype=None, attached_to_name=None):
 
 def get_rotated_image_url(file_url):
 	files = frappe.get_all("File", filters={
-		"file_url": file_url, "rotated_image": ["is", "set"]
+		"file_url": file_url, "rotated_image": ["is", "set"],
 	}, fields=["file_url", "rotated_image"])
 
 	rotated_image_url = None
@@ -101,7 +101,7 @@ def save_rotated_image_file(file, file_doc):
 	path = os.path.abspath(frappe.get_site_path(
 		"private" if file_doc.is_private else "public",
 		"files",
-		rotated_filename.lstrip("/"))
+		rotated_filename.lstrip("/")),
 	)
 
 	with open(path, "wb") as f:

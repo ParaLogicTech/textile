@@ -11,7 +11,7 @@ def execute():
 	for dt in doctypes:
 		frappe.delete_doc_if_exists("Custom Field", f"{dt}-show_panel_in_print")
 
-		if frappe.db.has_column(dt, 'show_panel_in_print'):
+		if frappe.db.has_column(dt, "show_panel_in_print"):
 			rename_field(dt, "show_panel_in_print", "panel_based_qty")
 
 	for name in frappe.get_all("Print Order", pluck="name"):

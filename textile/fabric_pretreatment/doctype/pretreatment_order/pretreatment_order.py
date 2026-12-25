@@ -2,23 +2,25 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe import _
-from textile.controllers.textile_order import TextileOrder, get_fabric_stock_details
-from frappe.utils import cint, flt, round_up
-from textile.utils import pretreatment_components, get_textile_conversion_factors, validate_textile_item
-from frappe.model.mapper import get_mapped_doc
-from frappe.model.utils import get_fetch_values
-from frappe.desk.notifications import clear_doctype_notifications
+from erpnext.controllers.queries import get_fields
 from erpnext.manufacturing.doctype.work_order.work_order import (
 	_create_work_orders,
-	get_subcontractable_qty,
 	get_default_warehouses,
+	get_subcontractable_qty,
 )
 from erpnext.stock.get_item_details import get_default_cost_center, get_default_rejected_warehouse
-from textile.fabric_pretreatment.doctype.pretreatment_process_rule.pretreatment_process_rule import get_pretreatment_process_values
-from frappe.desk.reportview import get_match_cond, get_filters_cond
-from erpnext.controllers.queries import get_fields
+from frappe import _
+from frappe.desk.notifications import clear_doctype_notifications
+from frappe.desk.reportview import get_filters_cond, get_match_cond
+from frappe.model.mapper import get_mapped_doc
+from frappe.model.utils import get_fetch_values
+from frappe.utils import cint, flt, round_up
 
+from textile.controllers.textile_order import TextileOrder, get_fabric_stock_details
+from textile.fabric_pretreatment.doctype.pretreatment_process_rule.pretreatment_process_rule import (
+	get_pretreatment_process_values,
+)
+from textile.utils import get_textile_conversion_factors, pretreatment_components, validate_textile_item
 
 force_customer_fields = ["customer_name"]
 force_fabric_fields = ["fabric_item_name", "fabric_material", "fabric_type", "fabric_width", "fabric_gsm", "fabric_per_pickup"]
@@ -49,7 +51,7 @@ class PretreatmentOrder(TextileOrder):
 				self.set_fabric_stock_qty("greige_")
 			self.set_work_order_onload()
 			self.set_production_progress_data_onload()
-			self.set_onload('disallow_on_submit', self.get_disallow_on_submit_fields())
+			self.set_onload("disallow_on_submit", self.get_disallow_on_submit_fields())
 			self.set_customer_reassignment_onload()
 
 	def validate(self):
@@ -101,7 +103,7 @@ class PretreatmentOrder(TextileOrder):
 	def set_work_order_onload(self):
 		work_order = frappe.db.get_value("Work Order",
 			filters={"pretreatment_order": self.name, "docstatus": ["<", 2]},
-			order_by="docstatus desc"
+			order_by="docstatus desc",
 		)
 		self.set_onload("work_order", work_order)
 
@@ -155,11 +157,11 @@ class PretreatmentOrder(TextileOrder):
 
 			if greige_fabric_details.fabric_material != ready_fabric_details.fabric_material:
 				frappe.throw(_("Greige Fabric Material {0} does not match with Ready Fabric Material {1}").format(
-					frappe.bold(greige_fabric_details.fabric_material), frappe.bold(ready_fabric_details.fabric_material)
+					frappe.bold(greige_fabric_details.fabric_material), frappe.bold(ready_fabric_details.fabric_material),
 				))
 			if greige_fabric_details.fabric_type != ready_fabric_details.fabric_type:
 				frappe.throw(_("Greige Fabric Type {0} does not match with Ready Fabric Type {1}").format(
-					frappe.bold(greige_fabric_details.fabric_type), frappe.bold(ready_fabric_details.fabric_type)
+					frappe.bold(greige_fabric_details.fabric_type), frappe.bold(ready_fabric_details.fabric_type),
 				))
 
 	def validate_batch_no(self):
@@ -197,13 +199,13 @@ class PretreatmentOrder(TextileOrder):
 						frappe.throw(_("Greige Fabric GSM is mandatory for {0} {1}. Please set Fabric GSM in {2}").format(
 							field_label,
 							frappe.bold(component_item_name),
-							frappe.get_desk_link("Item", self.greige_fabric_item)
+							frappe.get_desk_link("Item", self.greige_fabric_item),
 						))
 					if not self.greige_fabric_per_pickup:
 						frappe.throw(_("Greige Fabric Pickup % is mandatory for {0} {1}. Please set Fabric Pickup % in {2}").format(
 							field_label,
 							frappe.bold(component_item_name),
-							frappe.get_desk_link("Item", self.greige_fabric_item)
+							frappe.get_desk_link("Item", self.greige_fabric_item),
 						))
 
 	def validate_qty(self):
@@ -217,7 +219,7 @@ class PretreatmentOrder(TextileOrder):
 
 	def get_conversion_factor(self):
 		conversion_factors = get_textile_conversion_factors()
-		uom_to_convert = self.uom + '_to_' + self.stock_uom
+		uom_to_convert = self.uom + "_to_" + self.stock_uom
 		uom_to_convert = uom_to_convert.lower()
 		conversion_factor = flt(conversion_factors[uom_to_convert]) or 1
 		return conversion_factor
@@ -245,7 +247,7 @@ class PretreatmentOrder(TextileOrder):
 			sales_order.submit()
 
 			sales_order_msg = _("Sales Order created: {0}").format(
-				frappe.utils.get_link_to_form("Sales Order", sales_order.name)
+				frappe.utils.get_link_to_form("Sales Order", sales_order.name),
 			)
 			frappe.msgprint(sales_order_msg)
 
@@ -277,16 +279,16 @@ class PretreatmentOrder(TextileOrder):
 		self.db_set("ready_fabric_bom", bom_doc.name)
 
 		frappe.msgprint(_("Ready Fabric {0} created successfully").format(
-			frappe.get_desk_link("BOM", bom_doc.name))
+			frappe.get_desk_link("BOM", bom_doc.name)),
 		)
 
 		return bom_doc.name
 
 	def make_ready_fabric_bom(self):
 		if not self.greige_fabric_item:
-			frappe.throw(_('Greige Fabric Item is mandatory'))
+			frappe.throw(_("Greige Fabric Item is mandatory"))
 		if not self.ready_fabric_item:
-			frappe.throw(_('Ready Fabric Item is mandatory'))
+			frappe.throw(_("Ready Fabric Item is mandatory"))
 
 		bom_doc = frappe.new_doc("BOM")
 		bom_doc.update({
@@ -311,7 +313,7 @@ class PretreatmentOrder(TextileOrder):
 			if self.get(component_item_field):
 				component = frappe._dict({
 					"item_code": self.get(component_item_field),
-					"consumption_by_fabric_weight": cint(self.get(f"{component_item_field}_by_fabric_weight"))
+					"consumption_by_fabric_weight": cint(self.get(f"{component_item_field}_by_fabric_weight")),
 				})
 
 				components.append(component)
@@ -389,9 +391,9 @@ class PretreatmentOrder(TextileOrder):
 
 		if wo_list:
 			wo_message = _("Work Order created: {0}").format(
-				", ".join([frappe.utils.get_link_to_form('Work Order', wo) for wo in wo_list])
+				", ".join([frappe.utils.get_link_to_form("Work Order", wo) for wo in wo_list]),
 			)
-			frappe.msgprint(wo_message, indicator='green')
+			frappe.msgprint(wo_message, indicator="green")
 
 		return wo_list
 
@@ -428,9 +430,9 @@ class PretreatmentOrder(TextileOrder):
 		return [doc.name for doc in wo_docs]
 
 	def create_work_order_against_sales_order(self, ignore_permissions=False, ignore_version=True, ignore_feed=True):
-		sales_orders = frappe.get_all("Sales Order Item", 'distinct parent as sales_order', {
-			'pretreatment_order': self.name,
-			'docstatus': 1
+		sales_orders = frappe.get_all("Sales Order Item", "distinct parent as sales_order", {
+			"pretreatment_order": self.name,
+			"docstatus": 1,
 		}, pluck="sales_order")
 
 		if not sales_orders:
@@ -438,11 +440,11 @@ class PretreatmentOrder(TextileOrder):
 
 		wo_items = []
 		for so in sales_orders:
-			so_doc = frappe.get_doc('Sales Order', so)
+			so_doc = frappe.get_doc("Sales Order", so)
 			wo_items += so_doc.get_work_order_items(item_condition=lambda d: d.pretreatment_order == self.name)
 
 		wo_docs = []
-		for i, d in enumerate(wo_items):
+		for d in wo_items:
 			wo_docs += _create_work_orders(
 				[d],
 				company=self.company,
@@ -472,12 +474,12 @@ class PretreatmentOrder(TextileOrder):
 
 		if update:
 			self.db_set({
-				'ordered_qty': self.ordered_qty,
-				'per_ordered': self.per_ordered,
+				"ordered_qty": self.ordered_qty,
+				"per_ordered": self.per_ordered,
 			}, update_modified=update_modified)
 
 	def validate_ordered_qty(self, from_doctype=None):
-		self.validate_completed_qty_for_row(self, 'ordered_qty', 'stock_qty',
+		self.validate_completed_qty_for_row(self, "ordered_qty", "stock_qty",
 			from_doctype=from_doctype, item_field="ready_fabric_item")
 
 	def set_production_packing_status(self, update=False, update_modified=True):
@@ -504,7 +506,7 @@ class PretreatmentOrder(TextileOrder):
 		self.per_rejected = flt(rejected_qty / stock_qty * 100 if stock_qty else 0, 3)
 
 		production_within_allowance = self.per_work_ordered >= 100 and self.per_produced > 0 and not data.has_work_order_to_produce
-		self.production_status = self.get_completion_status('per_produced', 'Produce',
+		self.production_status = self.get_completion_status("per_produced", "Produce",
 			not_applicable=self.status == "Closed" or not self.per_work_ordered,
 			within_allowance=production_within_allowance)
 
@@ -517,27 +519,27 @@ class PretreatmentOrder(TextileOrder):
 			and not data.has_work_order_to_pack
 			and not is_unpacked
 		)
-		self.packing_status = self.get_completion_status('per_packed', 'Pack',
+		self.packing_status = self.get_completion_status("per_packed", "Pack",
 			not_applicable=not self.delivery_required or not self.packing_slip_required or self.status == "Closed" or not self.per_produced,
 			within_allowance=packing_within_allowance)
 
 		if update:
 			self.db_set({
-				'work_order_qty': self.work_order_qty,
-				'produced_qty': self.produced_qty,
-				'shrinked_qty': self.shrinked_qty,
-				'packed_qty': self.packed_qty,
-				'rejected_qty': self.rejected_qty,
-				'subcontractable_qty': self.subcontractable_qty,
+				"work_order_qty": self.work_order_qty,
+				"produced_qty": self.produced_qty,
+				"shrinked_qty": self.shrinked_qty,
+				"packed_qty": self.packed_qty,
+				"rejected_qty": self.rejected_qty,
+				"subcontractable_qty": self.subcontractable_qty,
 
-				'per_work_ordered': self.per_work_ordered,
-				'per_produced': self.per_produced,
-				'per_shrinked': self.per_shrinked,
-				'per_packed': self.per_packed,
-				'per_rejected': self.per_rejected,
+				"per_work_ordered": self.per_work_ordered,
+				"per_produced": self.per_produced,
+				"per_shrinked": self.per_shrinked,
+				"per_packed": self.per_packed,
+				"per_rejected": self.per_rejected,
 
-				'production_status': self.production_status,
-				'packing_status': self.packing_status,
+				"production_status": self.production_status,
+				"packing_status": self.packing_status,
 			}, update_modified=update_modified)
 
 	def get_production_packing_data(self):
@@ -591,11 +593,11 @@ class PretreatmentOrder(TextileOrder):
 		return out
 
 	def validate_work_order_qty(self, from_doctype=None):
-		self.validate_completed_qty_for_row(self, 'work_order_qty', 'stock_qty',
+		self.validate_completed_qty_for_row(self, "work_order_qty", "stock_qty",
 			allowance_type="production", from_doctype=from_doctype, item_field="ready_fabric_item")
 
 	def validate_packed_qty(self, from_doctype=None):
-		self.validate_completed_qty_for_row(self, 'packed_qty', 'stock_qty',
+		self.validate_completed_qty_for_row(self, "packed_qty", "stock_qty",
 			allowance_type="production", from_doctype=from_doctype, item_field="ready_fabric_item")
 
 	def set_delivery_status(self, update=False, update_modified=True):
@@ -607,15 +609,15 @@ class PretreatmentOrder(TextileOrder):
 		self.per_delivered = flt(delivered_qty / stock_qty * 100 if stock_qty else 0, 3)
 
 		within_allowance = self.per_ordered >= 100 and self.per_delivered > 0 and not data.has_incomplete_delivery
-		self.delivery_status = self.get_completion_status('per_delivered', 'Deliver',
+		self.delivery_status = self.get_completion_status("per_delivered", "Deliver",
 			not_applicable=not self.delivery_required or self.status == "Closed" or (not self.per_ordered and not self.per_work_ordered),
 			within_allowance=within_allowance)
 
 		if update:
 			self.db_set({
-				'delivered_qty': self.delivered_qty,
-				'per_delivered': self.per_delivered,
-				'delivery_status': self.delivery_status,
+				"delivered_qty": self.delivered_qty,
+				"per_delivered": self.per_delivered,
+				"delivery_status": self.delivery_status,
 			}, update_modified=update_modified)
 
 	def get_delivered_status_data(self):
@@ -645,7 +647,7 @@ class PretreatmentOrder(TextileOrder):
 		return out
 
 	def validate_delivered_qty(self, from_doctype=None):
-		self.validate_completed_qty_for_row(self, 'delivered_qty', 'stock_qty',
+		self.validate_completed_qty_for_row(self, "delivered_qty", "stock_qty",
 			allowance_type="qty", from_doctype=from_doctype, item_field="ready_fabric_item")
 
 	def update_status_on_cancel(self):
@@ -685,7 +687,7 @@ class PretreatmentOrder(TextileOrder):
 		self.add_status_comment(previous_status)
 
 		if update:
-			self.db_set('status', self.status, update_modified=update_modified)
+			self.db_set("status", self.status, update_modified=update_modified)
 
 	def has_work_order_to_pack(self):
 		# Packed in full from other stock or overproduced: closing the order stops these Work Orders
@@ -711,7 +713,7 @@ class PretreatmentOrder(TextileOrder):
 		work_orders = frappe.get_all("Work Order", filters={
 			"pretreatment_order": self.name,
 			"docstatus": 1,
-			"status": ["not in", ("Stopped", "Completed")]
+			"status": ["not in", ("Stopped", "Completed")],
 		}, pluck="name")
 
 		for name in work_orders:
@@ -734,7 +736,7 @@ class PretreatmentOrder(TextileOrder):
 		work_orders = frappe.get_all("Work Order", filters={
 			"pretreatment_order": self.name,
 			"docstatus": 1,
-			"status": ["=", "Stopped"]
+			"status": ["=", "Stopped"],
 		}, pluck="name")
 
 		for name in work_orders:
@@ -791,7 +793,7 @@ class PretreatmentOrder(TextileOrder):
 	def update_work_order_packing_slip_required(self):
 		work_orders = frappe.get_all("Work Order",
 			filters={"pretreatment_order": self.name},
-			pluck="name"
+			pluck="name",
 		)
 		for name in work_orders:
 			work_order = frappe.get_doc("Work Order", name)
@@ -824,7 +826,7 @@ class PretreatmentOrder(TextileOrder):
 		sales_orders = frappe.get_all("Sales Order Item",
 			filters={"pretreatment_order": self.name, "docstatus": ["<", 2]},
 			fields="distinct parent as sales_order",
-			pluck="sales_order"
+			pluck="sales_order",
 		)
 		for name in sales_orders:
 			sales_order = frappe.get_doc("Sales Order", name)
@@ -839,7 +841,6 @@ class PretreatmentOrder(TextileOrder):
 				sales_order.set_status(update=True)
 				sales_order.update_reserved_qty()
 				sales_order.notify_update()
-
 
 	def get_documents_for_customer_reassignment(self):
 		out = super().get_documents_for_customer_reassignment()
@@ -868,6 +869,7 @@ class PretreatmentOrder(TextileOrder):
 			doc.set_title()
 		else:
 			super().set_reassigned_customer(doc, customer)
+
 
 def validate_transaction_against_pretreatment_order(doc):
 	def get_order_details(name):
@@ -898,18 +900,18 @@ def validate_transaction_against_pretreatment_order(doc):
 
 		if order_details.docstatus == 0:
 			frappe.throw(_("Row #{0}: {1} is in draft").format(
-				d.idx, frappe.get_desk_link("Pretreatment Order", order_details.name)
+				d.idx, frappe.get_desk_link("Pretreatment Order", order_details.name),
 			))
 		if order_details.docstatus == 2:
 			frappe.throw(_("Row #{0}: {1} is cancelled").format(
-				d.idx, frappe.get_desk_link("Pretreatment Order", order_details.name)
+				d.idx, frappe.get_desk_link("Pretreatment Order", order_details.name),
 			))
 
 		if order_details.status == "Closed" and not doc.get("is_return") and doc.doctype != "Sales Invoice":
 			frappe.throw(_("Row #{0}: {1} is {2}").format(
 				d.idx,
 				frappe.get_desk_link("Pretreatment Order", order_details.name),
-				frappe.bold(order_details.status)
+				frappe.bold(order_details.status),
 			))
 
 		if order_details.is_internal_customer:
@@ -917,21 +919,21 @@ def validate_transaction_against_pretreatment_order(doc):
 				d.idx,
 				doc.doctype,
 				frappe.get_desk_link("Pretreatment Order", order_details.name),
-				frappe.bold(order_details.customer_name or order_details.customer)
+				frappe.bold(order_details.customer_name or order_details.customer),
 			))
 
 		if doc.company != order_details.company:
 			frappe.throw(_("Row #{0}: Company does not match with {1}. Company must be {2}").format(
 				d.idx,
 				frappe.get_desk_link("Pretreatment Order", order_details.name),
-				order_details.company
+				order_details.company,
 			))
 
 		if doc.customer != order_details.customer:
 			frappe.throw(_("Row #{0}: Customer does not match with {1}. Customer must be {2}").format(
 				d.idx,
 				frappe.get_desk_link("Pretreatment Order", order_details.name),
-				order_details.customer_name or order_details.customer
+				order_details.customer_name or order_details.customer,
 			))
 
 		if d.get("is_return_fabric"):
@@ -939,21 +941,21 @@ def validate_transaction_against_pretreatment_order(doc):
 				frappe.throw(_("Row #{0}: Return Fabric Item does not match with {1}. Item Code must be {2}").format(
 					d.idx,
 					frappe.get_desk_link("Pretreatment Order", order_details.name),
-					order_details.greige_fabric_item
+					order_details.greige_fabric_item,
 				))
 		else:
 			if d.item_code != order_details.ready_fabric_item:
 				frappe.throw(_("Row #{0}: Item Code does not match with {1}. Item Code must be {2}").format(
 					d.idx,
 					frappe.get_desk_link("Pretreatment Order", order_details.name),
-					order_details.ready_fabric_item
+					order_details.ready_fabric_item,
 				))
 
 		if doc.doctype == "Sales Order" and d.warehouse != order_details.fg_warehouse:
 			frappe.throw(_("Row #{0}: Warehouse does not match with {1}. Warehouse must be {2}").format(
 				d.idx,
 				frappe.get_desk_link("Pretreatment Order", order_details.name),
-				order_details.warehouse
+				order_details.warehouse,
 			))
 
 
@@ -1080,7 +1082,7 @@ def update_status(pretreatment_order, status):
 def start_pretreatment_order(pretreatment_order):
 	frappe.has_permission("Pretreatment Order", "write", throw=True)
 
-	doc = frappe.get_doc('Pretreatment Order', pretreatment_order, for_update=True)
+	doc = frappe.get_doc("Pretreatment Order", pretreatment_order, for_update=True)
 
 	if doc.docstatus != 1:
 		frappe.throw(_("Pretreatment Order {0} is not submitted").format(doc.name))
@@ -1125,7 +1127,7 @@ def _make_sales_order(source_name, target_doc=None, ignore_permissions=False):
 		target.run_method("postprocess_after_mapping")
 
 	def item_condition(source_parent, target_parent):
-		if source_parent.name in [d.pretreatment_order for d in target_parent.get('items') if d.pretreatment_order]:
+		if source_parent.name in [d.pretreatment_order for d in target_parent.get("items") if d.pretreatment_order]:
 			return False
 
 		return abs(source_parent.ordered_qty) < abs(source_parent.qty)
@@ -1146,7 +1148,7 @@ def _make_sales_order(source_name, target_doc=None, ignore_permissions=False):
 			},
 			"validation": {
 				"docstatus": ["=", 1],
-			}
+			},
 		},
 	}, target_doc, set_missing_values, ignore_permissions=ignore_permissions)
 
@@ -1155,14 +1157,14 @@ def _make_sales_order(source_name, target_doc=None, ignore_permissions=False):
 
 @frappe.whitelist()
 def create_work_order(pretreatment_order):
-	doc = frappe.get_doc('Pretreatment Order', pretreatment_order)
+	doc = frappe.get_doc("Pretreatment Order", pretreatment_order)
 	doc.create_work_order(ignore_permissions=frappe.has_permission("Pretreatment Order", "write"))
 
 
 @frappe.whitelist()
 def make_fabric_reconciliation_entry(pretreatment_order, purpose, for_submit=False):
 	if isinstance(pretreatment_order, str):
-		doc = frappe.get_doc('Pretreatment Order', pretreatment_order)
+		doc = frappe.get_doc("Pretreatment Order", pretreatment_order)
 	else:
 		doc = pretreatment_order
 
@@ -1177,15 +1179,15 @@ def make_fabric_reconciliation_entry(pretreatment_order, purpose, for_submit=Fal
 
 	if purpose == "Material Transfer":
 		stock_entry.to_warehouse = get_default_rejected_warehouse(doc.ready_fabric_item, {
-			"textile_item_type": "Ready Fabric", "company": doc.company
+			"textile_item_type": "Ready Fabric", "company": doc.company,
 		})
 
 	work_orders = frappe.get_all("Work Order", filters={
-		"pretreatment_order": doc.name, "docstatus": 1
+		"pretreatment_order": doc.name, "docstatus": 1,
 	}, fields=[
 		"name", "production_item",
 		"completed_qty", "packed_qty", "rejected_qty", "reconciled_qty",
-		"produce_fg_in_wip_warehouse", "wip_warehouse", "fg_warehouse"
+		"produce_fg_in_wip_warehouse", "wip_warehouse", "fg_warehouse",
 	])
 
 	for wo in work_orders:
@@ -1203,7 +1205,7 @@ def make_fabric_reconciliation_entry(pretreatment_order, purpose, for_submit=Fal
 
 		row.s_warehouse = wo.wip_warehouse if wo.produce_fg_in_wip_warehouse else wo.fg_warehouse
 		row.t_warehouse = get_default_rejected_warehouse(wo.production_item, {
-			"textile_item_type": "Ready Fabric", "company": doc.company
+			"textile_item_type": "Ready Fabric", "company": doc.company,
 		}) or stock_entry.to_warehouse if purpose == "Material Transfer" else None
 
 		row.qty = pending_qty
@@ -1259,7 +1261,7 @@ def make_delivery_note(source_name, target_doc=None):
 		WHERE s.docstatus = 1 AND s.status NOT IN ('Closed', 'On Hold')
 			AND s.per_delivered < 100 AND i.skip_delivery_note = 0
 			AND s.company = %(company)s AND i.pretreatment_order = %(pretreatment_order)s
-	""", {"pretreatment_order": doc.name, "company": doc.company},  as_dict=1)
+	""", {"pretreatment_order": doc.name, "company": doc.company}, as_dict=1)
 
 	if not sales_orders:
 		frappe.throw(_("There are no Sales Orders to be delivered"))
@@ -1298,7 +1300,7 @@ def make_sales_invoice(source_name, target_doc=None):
 
 @frappe.whitelist()
 def create_coating_orders(source_name):
-	pretreatment_order = frappe.get_doc('Pretreatment Order', source_name)
+	pretreatment_order = frappe.get_doc("Pretreatment Order", source_name)
 
 	if pretreatment_order.docstatus != 1:
 		frappe.throw(_("Pretreatment Order {0} is not submitted").format(pretreatment_order.name))
@@ -1308,7 +1310,7 @@ def create_coating_orders(source_name):
 	ready_fabric_has_batch_no = frappe.get_cached_value("Item", pretreatment_order.ready_fabric_item, "has_batch_no")
 	if ready_fabric_has_batch_no:
 		work_orders = frappe.get_all("Work Order", {
-			"docstatus": 1, "pretreatment_order": source_name
+			"docstatus": 1, "pretreatment_order": source_name,
 		}, pluck="name")
 
 		batch_produced_qty = {}
@@ -1390,7 +1392,7 @@ def make_purchase_order(source_name, target_doc=None):
 		frappe.throw(_("Pretreatment Order {0} is {1}").format(pretreatment_order.name, pretreatment_order.status))
 
 	work_orders = frappe.get_all("Work Order", {
-		"docstatus": 1, "pretreatment_order": source_name
+		"docstatus": 1, "pretreatment_order": source_name,
 	}, pluck="name")
 	if not work_orders:
 		frappe.throw(_("There are no Work Orders against Pretreatment Order {0}").format(pretreatment_order.name))

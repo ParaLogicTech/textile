@@ -1,4 +1,5 @@
 import frappe
+
 from textile.install import populate_stock_entry_types
 
 

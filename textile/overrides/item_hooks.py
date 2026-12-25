@@ -1,8 +1,11 @@
+from typing import ClassVar
+
 import frappe
-from frappe import _
 from erpnext.stock.doctype.item.item import Item
+from frappe import _
 from frappe.utils import flt
-from textile.utils import gsm_to_grams, get_fabric_item_details, get_yard_to_meter, printing_components
+
+from textile.utils import get_fabric_item_details, get_yard_to_meter, gsm_to_grams, printing_components
 
 
 class ItemDP(Item):
@@ -58,11 +61,11 @@ class ItemDP(Item):
 
 				if self.fabric_material and self.fabric_material != greige_fabric_details.fabric_material:
 					frappe.throw(_("Fabric Material does not match with Greige Fabric Item's Fabric Material {0}").format(
-						frappe.bold(greige_fabric_details.fabric_material)
+						frappe.bold(greige_fabric_details.fabric_material),
 					))
 				if self.fabric_type and self.fabric_type != greige_fabric_details.fabric_type:
 					frappe.throw(_("Fabric Type does not match with Greige Fabric Item's Fabric Type {0}").format(
-						frappe.bold(greige_fabric_details.fabric_material)
+						frappe.bold(greige_fabric_details.fabric_material),
 					))
 
 		if self.textile_item_type == "Printed Design":
@@ -167,12 +170,12 @@ class ItemDP(Item):
 		for d in self.uom_conversion_graph:
 			uoms += [d.from_uom, d.to_uom]
 
-		if 'Yard' not in uoms:
+		if "Yard" not in uoms:
 			self.append("uom_conversion_graph", {
 				"from_uom": "Yard",
 				"from_qty": 1,
 				"to_uom": "Meter",
-				"to_qty": get_yard_to_meter()
+				"to_qty": get_yard_to_meter(),
 			})
 
 		sq_meter_row = [d for d in self.uom_conversion_graph if
@@ -204,8 +207,8 @@ class ItemDP(Item):
 		if tariff_number:
 			self.customs_tariff_number = tariff_number
 
-	_printed_design_cant_change_fields = [
-		"fabric_item", "design_width", "design_height", "image", "is_customer_provided_item", "customer"
+	_printed_design_cant_change_fields: ClassVar = [
+		"fabric_item", "design_width", "design_height", "image", "is_customer_provided_item", "customer",
 	]
 
 	def get_cant_change_fields_based_on_transactions(self):
@@ -238,7 +241,7 @@ class ItemDP(Item):
 
 
 def update_item_override_fields(item_fields, args, validate=False):
-	item_fields['textile_item_type'] = 'Data'
+	item_fields["textile_item_type"] = "Data"
 
 
 def update_item_default_rule_item_filter_fields(fields):
@@ -259,7 +262,7 @@ def override_item_dashboard(data):
 	else:
 		data["transactions"].append({
 			"label": _("Textile"),
-			"items": textile_items
+			"items": textile_items,
 		})
 
 	return data

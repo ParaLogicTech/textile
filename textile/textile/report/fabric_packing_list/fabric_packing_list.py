@@ -3,8 +3,8 @@
 
 import frappe
 from frappe import _, scrub, unscrub
-from frappe.utils import cstr, flt, cint
 from frappe.desk.query_report import group_report_data
+from frappe.utils import cint, cstr, flt
 
 
 def execute(filters=None):
@@ -14,8 +14,8 @@ def execute(filters=None):
 class FabricPackingList:
 	def __init__(self, filters=None):
 		self.filters = frappe._dict(filters or {})
-		self.show_item_name = frappe.defaults.get_global_default('item_naming_by') != "Item Name"
-		self.show_customer_name = frappe.defaults.get_global_default('cust_master_name') == "Naming Series"
+		self.show_item_name = frappe.defaults.get_global_default("item_naming_by") != "Item Name"
+		self.show_customer_name = frappe.defaults.get_global_default("cust_master_name") == "Naming Series"
 
 	def run(self):
 		self.get_data()
@@ -62,7 +62,7 @@ class FabricPackingList:
 		if self.filters.print_order:
 			if isinstance(self.filters.print_order, str):
 				self.filters.print_order = cstr(self.filters.print_order).strip()
-				self.filters.print_order = [d.strip() for d in self.filters.print_order.split(',') if d]
+				self.filters.print_order = [d.strip() for d in self.filters.print_order.split(",") if d]
 
 			conditions.append("psi.print_order in %(print_order)s")
 
@@ -88,7 +88,7 @@ class FabricPackingList:
 
 		# Rejected Warehouse
 		self.filters.rejected_warehouses = frappe.get_all("Warehouse", filters={
-			"is_group": 0, "stock_type": "Rejected"
+			"is_group": 0, "stock_type": "Rejected",
 		}, pluck="name")
 		self.filters.rejected_warehouses = [
 			v for v in self.filters.rejected_warehouses
@@ -98,9 +98,9 @@ class FabricPackingList:
 			conditions.append("ps.warehouse not in %(rejected_warehouses)s")
 
 		# Delivery Status
-		self.filters.delivery_status = ['In Stock']
+		self.filters.delivery_status = ["In Stock"]
 		if self.filters.show_delivered:
-			self.filters.delivery_status.append('Delivered')
+			self.filters.delivery_status.append("Delivered")
 
 		conditions.append("ps.status IN %(delivery_status)s")
 
@@ -160,7 +160,7 @@ class FabricPackingList:
 
 		# Sum
 		uoms = set()
-		sum_fields = ['qty', 'return_qty', 'total_qty', 'panel_qty']
+		sum_fields = ["qty", "return_qty", "total_qty", "panel_qty"]
 		for d in data:
 			for f in sum_fields:
 				totals[f] = flt(totals.get(f)) + flt(d.get(f))
@@ -179,69 +179,69 @@ class FabricPackingList:
 		reference_field = group_field[0] if isinstance(group_field, (list, tuple)) else group_field
 		reference_dt = group_reference_doctypes.get(reference_field, unscrub(cstr(reference_field)))
 
-		totals['reference_type'] = reference_dt
+		totals["reference_type"] = reference_dt
 		if not group_field:
-			totals['reference'] = "Total"
+			totals["reference"] = "Total"
 		elif not reference_dt:
-			totals['reference'] = "'{0}'".format(grouped_by.get(reference_field))
+			totals["reference"] = "'{0}'".format(grouped_by.get(reference_field))
 		else:
-			totals['reference'] = grouped_by.get(reference_field)
+			totals["reference"] = grouped_by.get(reference_field)
 
 		if not group_field and self.group_by == [None]:
-			totals['reference'] = "Total"
+			totals["reference"] = "Total"
 
-		totals['disable_item_formatter'] = cint(self.show_item_name)
+		totals["disable_item_formatter"] = cint(self.show_item_name)
 
 		if totals.get("print_order") or totals.get("pretreatment_order"):
-			totals['customer'] = data[0].customer
-			totals['fabric_item'] = data[0].fabric_item
+			totals["customer"] = data[0].customer
+			totals["fabric_item"] = data[0].fabric_item
 
 		if totals.get("packing_slip"):
-			totals['package_type'] = data[0].package_type
-			totals['posting_date'] = data[0].posting_date
-			totals['customer'] = data[0].customer
-			totals['status'] = data[0].status
-			totals['warehouse'] = data[0].warehouse
+			totals["package_type"] = data[0].package_type
+			totals["posting_date"] = data[0].posting_date
+			totals["customer"] = data[0].customer
+			totals["status"] = data[0].status
+			totals["warehouse"] = data[0].warehouse
 
 			pretreatment_orders = set([d.pretreatment_order for d in data if d.pretreatment_order])
 			if len(pretreatment_orders) == 1:
-				totals['pretreatment_order'] = list(pretreatment_orders)[0]
+				totals["pretreatment_order"] = list(pretreatment_orders)[0]
 
 			print_orders = set([d.print_order for d in data if d.print_order])
 			if len(print_orders) == 1:
-				totals['print_order'] = list(print_orders)[0]
+				totals["print_order"] = list(print_orders)[0]
 
 			fabric_items = set([d.fabric_item for d in data if d.fabric_item])
 			if len(fabric_items) == 1:
-				totals['fabric_item'] = list(fabric_items)[0]
+				totals["fabric_item"] = list(fabric_items)[0]
 
 		if totals.get("is_return_fabric") and not totals.get("design_item") and not totals.get("reference"):
-			totals['design_item_name'] = "Return Fabric"
-			totals['reference'] = "Return Fabric"
-			totals['reference_type'] = ""
+			totals["design_item_name"] = "Return Fabric"
+			totals["reference"] = "Return Fabric"
+			totals["reference_type"] = ""
 
 		if totals.get("design_item"):
-			totals['image'] = data[0].image
-			totals['design_item_name'] = data[0].design_item_name
-			totals['fabric_item'] = data[0].fabric_item
+			totals["image"] = data[0].image
+			totals["design_item_name"] = data[0].design_item_name
+			totals["fabric_item"] = data[0].fabric_item
 
 			if not totals.get("customer"):
 				customers = set([cstr(d.customer) for d in data])
 				if len(customers) == 1:
-					totals['customer'] = list(customers)[0]
+					totals["customer"] = list(customers)[0]
 
-		if totals.get('fabric_item'):
-			totals['fabric_item_name'] = data[0].fabric_item_name
+		if totals.get("fabric_item"):
+			totals["fabric_item_name"] = data[0].fabric_item_name
 
 		if totals.get("design_item"):
-			totals['item_code'] = totals.get("design_item")
-			totals['item_name'] = totals.get("design_item_name")
+			totals["item_code"] = totals.get("design_item")
+			totals["item_name"] = totals.get("design_item_name")
 		elif totals.get("fabric_item"):
-			totals['item_code'] = totals.get("fabric_item")
-			totals['item_name'] = totals.get("fabric_item_name")
+			totals["item_code"] = totals.get("fabric_item")
+			totals["item_name"] = totals.get("fabric_item_name")
 
-		if totals.get('customer'):
-			totals['customer_name'] = data[0].customer_name
+		if totals.get("customer"):
+			totals["customer_name"] = data[0].customer_name
 
 		return totals
 
@@ -252,160 +252,160 @@ class FabricPackingList:
 				"fieldname": "packing_slip",
 				"fieldtype": "Link",
 				"options": "Packing Slip",
-				"width": 80
+				"width": 80,
 			},
 			{
 				"label": _("Date"),
 				"fieldname": "posting_date",
 				"fieldtype": "Date",
-				"width": 85
+				"width": 85,
 			},
 			{
 				"label": _("Customer"),
 				"fieldname": "customer",
 				"fieldtype": "Link",
 				"options": "Customer",
-				"width": 80 if self.show_customer_name else 150
+				"width": 80 if self.show_customer_name else 150,
 			},
 			{
 				"label": _("Customer Name"),
 				"fieldname": "customer_name",
 				"fieldtype": "Data",
-				"width": 150
+				"width": 150,
 			},
 			{
 				"label": _("Fabric Item"),
 				"fieldname": "fabric_item",
 				"fieldtype": "Link",
 				"options": "Item",
-				"width": 100 if self.show_item_name else 150
+				"width": 100 if self.show_item_name else 150,
 			},
 			{
 				"label": _("Fabric Name"),
 				"fieldname": "fabric_item_name",
 				"fieldtype": "Data",
-				"width": 150
+				"width": 150,
 			},
 			{
 				"label": _("Design Item"),
 				"fieldname": "design_item",
 				"fieldtype": "Link",
 				"options": "Item",
-				"width": 100 if self.show_item_name else 150
+				"width": 100 if self.show_item_name else 150,
 			},
 			{
 				"label": _("Design Name"),
 				"fieldname": "design_item_name",
 				"fieldtype": "Data",
-				"width": 150
+				"width": 150,
 			},
 			{
 				"label": _("UOM"),
 				"fieldname": "uom",
 				"fieldtype": "Link",
 				"options": "UOM",
-				"width": 60
+				"width": 60,
 			},
 			{
 				"label": _("Qty"),
 				"fieldname": "qty",
 				"fieldtype": "Float",
-				"width": 80
+				"width": 80,
 			},
 			{
 				"label": _("Return"),
 				"fieldname": "return_qty",
 				"fieldtype": "Float",
-				"width": 80
+				"width": 80,
 			},
 			{
 				"label": _("Total"),
 				"fieldname": "total_qty",
 				"fieldtype": "Float",
-				"width": 80
+				"width": 80,
 			},
 			{
 				"label": _("Panels"),
 				"fieldname": "panel_qty",
 				"fieldtype": "Float",
 				"precision": 1,
-				"width": 80
+				"width": 80,
 			},
 			{
 				"label": _("Status"),
 				"fieldname": "status",
 				"fieldtype": "Data",
-				"width": 80
+				"width": 80,
 			},
 			{
 				"label": _("Package Type"),
 				"fieldname": "package_type",
 				"fieldtype": "Link",
 				"options": "Package Type",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Print Order"),
 				"fieldname": "print_order",
 				"fieldtype": "Link",
 				"options": "Print Order",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Pretreatment Order"),
 				"fieldname": "pretreatment_order",
 				"fieldtype": "Link",
 				"options": "Pretreatment Order",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Sales Order"),
 				"fieldname": "sales_order",
 				"fieldtype": "Link",
 				"options": "Sales Order",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Work Order"),
 				"fieldname": "work_order",
 				"fieldtype": "Link",
 				"options": "Work Order",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Warehouse"),
 				"fieldname": "warehouse",
 				"fieldtype": "Link",
 				"options": "Warehouse",
-				"width": 120
+				"width": 120,
 			},
 		]
 
 		if not self.show_customer_name:
-			columns = [c for c in columns if c['fieldname'] != 'customer_name']
+			columns = [c for c in columns if c["fieldname"] != "customer_name"]
 
 		if not self.show_item_name:
-			columns = [c for c in columns if c['fieldname'] != 'item_name']
+			columns = [c for c in columns if c["fieldname"] != "item_name"]
 
 		if not self.filters.show_delivered:
-			columns = [c for c in columns if c['fieldname'] != 'status']
+			columns = [c for c in columns if c["fieldname"] != "status"]
 
 		if len(self.group_by) > 1:
 			if "packing_slip" in self.group_by:
-				columns = [c for c in columns if c['fieldname'] not in ('packing_slip', 'fabric_item', 'design_item')]
+				columns = [c for c in columns if c["fieldname"] not in ("packing_slip", "fabric_item", "design_item")]
 
 			if self.filters.totals_only:
-				columns = [c for c in columns if c['fieldname'] not in ('sales_order', 'work_order')]
+				columns = [c for c in columns if c["fieldname"] not in ("sales_order", "work_order")]
 
 			if self.filters.totals_only and ("design_item", "is_return_fabric") not in self.group_by:
-				columns = [c for c in columns if c['fieldname'] not in ('design_item', 'design_item_name')]
+				columns = [c for c in columns if c["fieldname"] not in ("design_item", "design_item_name")]
 
 			reference_column = {
 				"label": _("Reference"),
 				"fieldname": "reference",
 				"fieldtype": "Dynamic Link",
 				"options": "reference_type",
-				"width": 200
+				"width": 200,
 			}
 
 			columns.insert(0, reference_column)

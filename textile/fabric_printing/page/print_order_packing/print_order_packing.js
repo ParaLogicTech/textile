@@ -1,6 +1,6 @@
 frappe.provide("textile");
 
-frappe.pages['print-order-packing'].on_page_show = function(wrapper) {
+frappe.pages["print-order-packing"].on_page_show = function(wrapper) {
 	if (!textile.print_order_packing) {
 		textile.print_order_packing = new textile.PrintOrderPacking(wrapper);
 		window.cur_list = textile.print_order_packing.list_view;
@@ -10,14 +10,14 @@ frappe.pages['print-order-packing'].on_page_show = function(wrapper) {
 			textile.print_order_packing.list_view.show();
 		}
 	}
-}
+};
 
 textile.PrintOrderPacking = class PrintOrderPacking {
 	constructor(wrapper) {
 		this.page = frappe.ui.make_app_page({
 			parent: wrapper,
 			title: __("Print Order Packing"),
-			single_column: false
+			single_column: false,
 		});
 		this.parent = wrapper;
 
@@ -30,11 +30,11 @@ textile.PrintOrderPacking = class PrintOrderPacking {
 			parent: this.parent,
 		});
 	}
-}
+};
 
 textile.PrintOrderPackingList = class PrintOrderPackingList extends textile.PrintListView {
-	page_title = __("Print Order Packing")
-	check_on_click = true
+	page_title = __("Print Order Packing");
+	check_on_click = true;
 
 	setup_defaults() {
 		let out = super.setup_defaults();
@@ -75,7 +75,7 @@ textile.PrintOrderPackingList = class PrintOrderPackingList extends textile.Prin
 		this.page.set_primary_action(
 			__("Create Packing Slip"),
 			() => this.make_packing_slip(),
-			"add"
+			"add",
 		);
 	}
 
@@ -90,12 +90,12 @@ textile.PrintOrderPackingList = class PrintOrderPackingList extends textile.Prin
 			args: {
 				"work_orders": work_orders,
 			},
-			callback: function (r) {
+			callback: function(r) {
 				if (!r.exc) {
 					var doclist = frappe.model.sync(r.message);
 					frappe.set_route("Form", doclist[0].doctype, doclist[0].name);
 				}
-			}
+			},
 		});
 	}
 
@@ -150,4 +150,4 @@ textile.PrintOrderPackingList = class PrintOrderPackingList extends textile.Prin
 			</div>
 		`;
 	}
-}
+};

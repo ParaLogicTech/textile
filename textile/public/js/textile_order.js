@@ -11,7 +11,7 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 	}
 
 	setup_queries() {
-		this.frm.set_query('customer', erpnext.queries.customer);
+		this.frm.set_query("customer", erpnext.queries.customer);
 
 		for (let warehouse_field of ["fabric_warehouse", "source_warehouse", "wip_warehouse", "fg_warehouse"]) {
 			this.frm.set_query(warehouse_field, () => {
@@ -19,12 +19,12 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 			});
 		}
 
-		this.frm.set_query('cost_center', () => {
+		this.frm.set_query("cost_center", () => {
 			return {
 				filters: {
 					"company": this.frm.doc.company,
-					"is_group": 0
-				}
+					"is_group": 0,
+				},
 			};
 		});
 	}
@@ -41,7 +41,7 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 				},
 				callback: (r) => {
 					return this.frm.set_value("is_internal_customer", r.message);
-				}
+				},
 			});
 		}
 	}
@@ -189,4 +189,4 @@ textile.TextileOrder = class TextileOrder extends erpnext.stock.StockController 
 
 		dialog.show();
 	}
-}
+};

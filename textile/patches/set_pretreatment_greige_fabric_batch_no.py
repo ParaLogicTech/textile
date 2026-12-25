@@ -15,7 +15,7 @@ def execute():
 	""")
 
 	batch_orders = frappe.get_all("Pretreatment Order", filters={
-		"greige_fabric_has_batch_no": 1, "docstatus": 1, "production_status": "Produced"
+		"greige_fabric_has_batch_no": 1, "docstatus": 1, "production_status": "Produced",
 	}, pluck="name")
 
 	for pto_name in batch_orders:

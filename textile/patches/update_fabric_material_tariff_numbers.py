@@ -1,4 +1,5 @@
 import frappe
+
 from textile.install import populate_customs_tariff_number, populate_fabric_material
 from textile.textile.doctype.fabric_material.fabric_material import update_item_tariff_numbers
 

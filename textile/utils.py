@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.utils import cint, flt
+
 from textile.rotated_image import get_rotated_image  # do not remove import
 
 printing_components = {
@@ -51,7 +52,7 @@ def is_row_return_fabric(doc, row):
 		return cint(
 			item_details.textile_item_type in ("Greige Fabric", "Ready Fabric")
 			and item_details.is_customer_provided_item
-			and doc.customer == item_details.customer
+			and doc.customer == item_details.customer,
 		)
 	else:
 		return 0
@@ -86,7 +87,7 @@ def get_combined_fabric_items(fabric_item, combine_greige_ready=True, combine_re
 
 		if combine_greige_ready:
 			out.ready_fabric_items = frappe.get_all("Item", filters={
-				"fabric_item": fabric_item, "textile_item_type": "Ready Fabric"
+				"fabric_item": fabric_item, "textile_item_type": "Ready Fabric",
 			}, pluck="name")
 
 	elif out.textile_item_type == "Ready Fabric":
@@ -99,7 +100,7 @@ def get_combined_fabric_items(fabric_item, combine_greige_ready=True, combine_re
 
 	if out.ready_fabric_items and combine_ready_printed:
 		out.printed_fabric_items = frappe.get_all("Item", filters={
-			"textile_item_type": "Printed Design", "fabric_item": ("in", out.ready_fabric_items)
+			"textile_item_type": "Printed Design", "fabric_item": ("in", out.ready_fabric_items),
 		}, pluck="name")
 
 	out.fabric_item_codes = list(set(out.greige_fabric_items + out.ready_fabric_items + out.printed_fabric_items))
@@ -114,7 +115,7 @@ def get_textile_conversion_factors():
 	return {
 		"inch_to_meter": flt(frappe.db.get_default("inch_to_meter")) or 0.0254,
 		"yard_to_meter": flt(frappe.db.get_default("yard_to_meter")) or 0.9144,
-		"meter_to_meter": 1
+		"meter_to_meter": 1,
 	}
 
 
@@ -140,7 +141,7 @@ def override_sales_transaction_dashboard(data):
 	else:
 		data["transactions"].append({
 			"label": _("Textile"),
-			"items": textile_items
+			"items": textile_items,
 		})
 
 	return data

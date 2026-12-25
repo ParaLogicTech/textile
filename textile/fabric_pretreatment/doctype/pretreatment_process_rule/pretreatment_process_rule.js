@@ -12,12 +12,12 @@ textile.PretreatmentProcessRule = class PretreatmentProcessRule extends frappe.u
 		for (let [component_item_field, component_type] of Object.entries(textile.pretreatment_components)) {
 			this.frm.set_query(component_item_field, () => {
 				return erpnext.queries.item({
-					textile_item_type: 'Process Component',
-					process_component: component_type
+					textile_item_type: "Process Component",
+					process_component: component_type,
 				});
 			});
 		}
 	}
-}
+};
 
 extend_cscript(cur_frm.cscript, new textile.PretreatmentProcessRule({frm: cur_frm}));

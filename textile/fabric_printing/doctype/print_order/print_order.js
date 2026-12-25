@@ -6,27 +6,27 @@ frappe.provide("textile");
 textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	print_order_item_editable_fields = [
 		"design_name", "qty", "uom", "qty_type", "design_gap",
-	]
+	];
 
 	print_order_item_static_fields = [
 		"design_size", "design_image",
 		"stock_print_length", "stock_fabric_length", "panel_qty",
 		"produced_qty", "packed_qty", "delivered_qty",
-	]
+	];
 
-	print_order_item_fields = this.print_order_item_editable_fields.concat(this.print_order_item_static_fields)
+	print_order_item_fields = this.print_order_item_editable_fields.concat(this.print_order_item_static_fields);
 
 	setup() {
 		super.setup();
 
 		this.frm.custom_make_buttons = {
-			'Sales Order': 'Sales Order',
-			'Work Order': 'Work Order',
-			'Packing Slip': 'Packing Slip',
-			'Delivery Note': 'Delivery Note',
-			'Sales Invoice': 'Sales Invoice',
-			'Stock Entry': 'Fabric Transfer Entry',
-		}
+			"Sales Order": "Sales Order",
+			"Work Order": "Work Order",
+			"Packing Slip": "Packing Slip",
+			"Delivery Note": "Delivery Note",
+			"Sales Invoice": "Sales Invoice",
+			"Stock Entry": "Fabric Transfer Entry",
+		};
 
 		this.setup_custom_items_table();
 
@@ -67,8 +67,8 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 
 		this.frm.set_query("fabric_item", () => {
 			let filters = {
-				'textile_item_type': 'Ready Fabric',
-			}
+				"textile_item_type": "Ready Fabric",
+			};
 			if (this.frm.doc.is_fabric_provided_by_customer) {
 				filters.customer = this.frm.doc.customer;
 			}
@@ -76,14 +76,14 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 		});
 
 		this.frm.set_query("process_item", () => {
-			return erpnext.queries.item({ textile_item_type: 'Print Process' });
+			return erpnext.queries.item({textile_item_type: "Print Process"});
 		});
 
 		for (let [component_item_field, component_type] of Object.entries(textile.printing_components)) {
 			this.frm.set_query(component_item_field, () => {
 				let filters = {
-					textile_item_type: 'Process Component',
-					process_component: component_type
+					textile_item_type: "Process Component",
+					process_component: component_type,
 				};
 
 				if (["Sublimation Paper", "Protection Paper"].includes(component_type) && this.frm.doc.fabric_item) {
@@ -91,7 +91,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					return {
 						query: "textile.fabric_printing.doctype.print_process_rule.print_process_rule.paper_item_query",
 						filters: filters,
-					}
+					};
 				} else {
 					return erpnext.queries.item(filters);
 				}
@@ -146,7 +146,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	}
 
 	handle_arrow_key(e, grid_row) {
-		let { UP: UP_ARROW, DOWN: DOWN_ARROW } = frappe.ui.keyCode;
+		let {UP: UP_ARROW, DOWN: DOWN_ARROW} = frappe.ui.keyCode;
 		if (!in_list([UP_ARROW, DOWN_ARROW], e.which)) {
 			return;
 		}
@@ -157,7 +157,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 		let fieldname = $(e.target).attr("data-fieldname");
 		let fieldtype = $(e.target).attr("data-fieldtype");
 
-		let move_up_down = function (base) {
+		let move_up_down = function(base) {
 			if (in_list(ignore_fieldtypes, fieldtype) && !e.altKey) {
 				return false;
 			}
@@ -235,7 +235,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			"produced_qty": " m",
 			"packed_qty": " m",
 			"delivered_qty": " m",
-		}
+		};
 
 		let nbsp_fields = ["design_name"];
 
@@ -243,9 +243,9 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			let width_df = frappe.meta.get_docfield(doc.doctype, "design_width");
 			let height_df = frappe.meta.get_docfield(doc.doctype, "design_height");
 
-			return frappe.format(doc["design_width"], width_df, { inline: 1 }, doc)
+			return frappe.format(doc["design_width"], width_df, {inline: 1}, doc)
 				+ " x "
-				+ frappe.format(doc["design_height"], height_df, { inline: 1 }, doc);
+				+ frappe.format(doc["design_height"], height_df, {inline: 1}, doc);
 		} else if (field.fieldname == "design_image") {
 			if (doc[field.fieldname]) {
 				return `/api/method/textile.utils.get_rotated_image?file=${encodeURIComponent(doc.design_image)}`;
@@ -253,7 +253,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				return "";
 			}
 		} else {
-			let txt = frappe.format(doc[field.fieldname], field.df, { inline: 1 }, doc);
+			let txt = frappe.format(doc[field.fieldname], field.df, {inline: 1}, doc);
 			if (fieldnames_with_suffix[field.fieldname]) {
 				txt += fieldnames_with_suffix[field.fieldname];
 			}
@@ -295,12 +295,12 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			fabric_item_field.get_route_options_for_new_doc = () => {
 				let route_options = {
 					is_customer_provided_item: this.frm.doc.is_fabric_provided_by_customer,
-				}
+				};
 				if (this.frm.doc.is_fabric_provided_by_customer && this.frm.doc.customer) {
 					route_options["customer"] = this.frm.doc.customer;
 				}
 				return route_options;
-			}
+			};
 		}
 	}
 
@@ -317,19 +317,19 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 
 			if (this.frm.has_perm("submit")) {
 				if (doc.status == "Closed") {
-					this.frm.add_custom_button(__('Re-Open'), () => this.update_status("Re-Opened"), __("Status"));
-				} else if(doc.status != "Completed") {
-					this.frm.add_custom_button(__('Close'), () => this.update_status("Closed"), __("Status"));
+					this.frm.add_custom_button(__("Re-Open"), () => this.update_status("Re-Opened"), __("Status"));
+				} else if (doc.status != "Completed") {
+					this.frm.add_custom_button(__("Close"), () => this.update_status("Closed"), __("Status"));
 				}
 			}
 
 			this.setup_reassign_customer_button();
 
-			let has_start_permission = frappe.model.can_write("Print Order")
+			let has_start_permission = frappe.model.can_write("Print Order");
 
 			let has_missing_item = doc.items.filter(d => !d.item_code || !d.design_bom).length;
 			if (has_missing_item && has_start_permission) {
-				this.frm.add_custom_button(__('Items and BOMs'), () => this.create_design_items_and_boms(),
+				this.frm.add_custom_button(__("Items and BOMs"), () => this.create_design_items_and_boms(),
 					__("Create"));
 			}
 
@@ -340,7 +340,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				let qty_precision = precision("stock_print_length", d);
 				let packing_completion = flt(d.packed_qty) + flt(d.rejected_qty) + flt(d.shrinked_qty);
 				return flt(d.produced_qty, qty_precision)
-					&& flt(packing_completion, qty_precision) < flt(d.produced_qty, qty_precision)
+					&& flt(packing_completion, qty_precision) < flt(d.produced_qty, qty_precision);
 			});
 
 			let has_undelivered = !doc.is_internal_customer && doc.items.some(d => {
@@ -348,14 +348,14 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				return flt(d.produced_qty, qty_precision)
 					&& flt(d.delivered_qty, qty_precision) < flt(d.produced_qty, qty_precision)
 					&& (!doc.packing_slip_required || flt(d.delivered_qty, qty_precision) < flt(d.packed_qty, qty_precision)
-					)
+					);
 			});
 
 			if (!has_missing_item && doc.status != "Closed") {
 				if (!doc.is_internal_customer && flt(doc.per_ordered) < 100) {
 					can_create_sales_order = true;
 					if (frappe.model.can_create("Sales Order")) {
-						this.frm.add_custom_button(__('Sales Order'), () => this.make_sales_order(),
+						this.frm.add_custom_button(__("Sales Order"), () => this.make_sales_order(),
 							__("Create"));
 					}
 				}
@@ -366,7 +366,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				) {
 					can_create_work_order = true;
 					if (frappe.model.can_create("Work Order") || has_start_permission) {
-						this.frm.add_custom_button(__('Work Order'), () => this.create_work_orders(),
+						this.frm.add_custom_button(__("Work Order"), () => this.create_work_orders(),
 							__("Create"));
 					}
 				}
@@ -376,7 +376,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					&& !doc.skip_transfer
 					&& (doc.fabric_transfer_status == "To Transfer" || doc.delivery_status == "To Deliver")
 				) {
-					this.frm.add_custom_button(__('Fabric Transfer Entry'), () => this.make_fabric_transfer_entry(),
+					this.frm.add_custom_button(__("Fabric Transfer Entry"), () => this.make_fabric_transfer_entry(),
 						__("Create"));
 				}
 
@@ -385,9 +385,9 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					&& doc.packing_slip_required
 					&& has_unpacked
 				) {
-					this.frm.add_custom_button(__('Fabric Rejection Entry'), () => this.make_fabric_rejection_entry(),
+					this.frm.add_custom_button(__("Fabric Rejection Entry"), () => this.make_fabric_rejection_entry(),
 						__("Create"));
-					this.frm.add_custom_button(__('Fabric Shrinkage Entry'), () => this.make_fabric_shrinkage_entry(),
+					this.frm.add_custom_button(__("Fabric Shrinkage Entry"), () => this.make_fabric_shrinkage_entry(),
 						__("Create"));
 				}
 
@@ -467,7 +467,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					if (r.message) {
 						this.frm.set_value(r.message);
 					}
-				}
+				},
 			});
 		}
 	}
@@ -485,7 +485,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					if (r.message) {
 						this.frm.set_value("fabric_warehouse", r.message);
 					}
-				}
+				},
 			});
 		}
 	}
@@ -504,7 +504,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					if (r.message) {
 						this.frm.set_value(r.message);
 					}
-				}
+				},
 			});
 		}
 	}
@@ -522,21 +522,21 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					if (r.message) {
 						this.frm.set_value(r.message);
 					}
-				}
+				},
 			});
 		}
 	}
 
 	default_gap() {
-		this.override_default_value_in_items('design_gap', true);
+		this.override_default_value_in_items("design_gap", true);
 	}
 
 	default_qty() {
-		this.override_default_value_in_items('qty');
+		this.override_default_value_in_items("qty");
 	}
 
 	default_uom() {
-		this.override_default_value_in_items('uom');
+		this.override_default_value_in_items("uom");
 		if (this.frm.doc.default_uom == "Panel") {
 			this.frm.set_value("default_qty_type", "Print Qty");
 		} else {
@@ -545,15 +545,15 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	}
 
 	default_qty_type() {
-		this.override_default_value_in_items('qty_type');
+		this.override_default_value_in_items("qty_type");
 	}
 
 	default_wastage() {
-		this.override_default_value_in_items('per_wastage', true);
+		this.override_default_value_in_items("per_wastage", true);
 	}
 
 	default_length_uom() {
-		this.override_default_value_in_items('length_uom');
+		this.override_default_value_in_items("length_uom");
 	}
 
 	items_add(doc, cdt, cdn) {
@@ -580,11 +580,11 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					doctype: this.frm.doctype,
 					docname: this.frm.docname,
 				},
-				callback: function (r) {
+				callback: function(r) {
 					if (!r.exc && r.message) {
 						return frappe.model.set_value(cdt, cdn, r.message);
 					}
-				}
+				},
 			});
 		}
 	}
@@ -608,7 +608,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	uom(doc, cdt, cdn) {
 		let row = frappe.get_doc(cdt, cdn);
 
-		if (row.uom == 'Panel') {
+		if (row.uom == "Panel") {
 			frappe.model.set_value(cdt, cdn, "qty_type", "Print Qty");
 		} else {
 			frappe.model.set_value(cdt, cdn, "length_uom", row.uom);
@@ -629,36 +629,36 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	}
 
 	get_order_defaults_from_customer() {
-		if (!this.frm.doc.customer) return
+		if (!this.frm.doc.customer) return;
 
 		return frappe.call({
 			method: "textile.fabric_printing.doctype.print_order.print_order.get_order_defaults_from_customer",
 			args: {
-				customer: this.frm.doc.customer
+				customer: this.frm.doc.customer,
 			},
 			callback: (r) => {
 				if (r.message) {
 					this.frm.set_value(r.message);
 				}
-			}
+			},
 		});
 	}
 
-	override_default_value_in_items(cdf, allow_zero=false) {
+	override_default_value_in_items(cdf, allow_zero = false) {
 		(this.frm.doc.items || []).forEach(d => {
 			this.set_default_values_in_item(d.doctype, d.name, cdf, allow_zero);
 		});
 	}
 
-	set_default_values_in_item(cdt, cdn, cdf=null, allow_zero=false) {
+	set_default_values_in_item(cdt, cdn, cdf = null, allow_zero = false) {
 		let defaults = {
-			'design_gap': this.frm.doc.default_gap,
-			'qty': this.frm.doc.default_qty,
-			'uom': this.frm.doc.default_uom,
-			'qty_type': this.frm.doc.default_qty_type,
-			'per_wastage': this.frm.doc.default_wastage,
-			'length_uom': this.frm.doc.default_length_uom,
-		}
+			"design_gap": this.frm.doc.default_gap,
+			"qty": this.frm.doc.default_qty,
+			"uom": this.frm.doc.default_uom,
+			"qty_type": this.frm.doc.default_qty_type,
+			"per_wastage": this.frm.doc.default_wastage,
+			"length_uom": this.frm.doc.default_length_uom,
+		};
 
 		if (cdf) {
 			if (defaults[cdf] || allow_zero) {
@@ -697,7 +697,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			}
 
 			let waste = d.per_wastage / 100;
-			let uom_to_convert = d.length_uom + '_to_' + d.stock_uom;
+			let uom_to_convert = d.length_uom + "_to_" + d.stock_uom;
 			let conversion_factor = conversion_factors[uom_to_convert.toLowerCase()] || 1;
 
 			if (d.uom != "Panel") {
@@ -727,7 +727,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 		this.frm.doc.total_panel_qty = flt(this.frm.doc.total_panel_qty, precision("total_panel_qty"));
 
 		this.frm.debounced_refresh_fields();
-	}
+	};
 
 	get_items_from_attachments = frappe.utils.debounce(() => {
 		let me = this;
@@ -738,7 +738,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				if (!r.exc) {
 					me.calculate_totals();
 				}
-			}
+			},
 		});
 	}, 1000);
 
@@ -750,14 +750,14 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			method: "textile.fabric_printing.doctype.print_order.print_order.update_status",
 			args: {
 				print_order: this.frm.doc.name,
-				status: status
+				status: status,
 			},
 			callback: (r) => {
 				this.frm.reload_doc();
 			},
 			always: () => {
 				frappe.ui.form.is_saving = false;
-			}
+			},
 		});
 	}
 
@@ -785,7 +785,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				if (!r.exc) {
 					this.frm.reload_doc();
 				}
-			}
+			},
 		});
 	}
 
@@ -793,21 +793,21 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 		return frappe.call({
 			method: "textile.fabric_printing.doctype.print_order.print_order.create_design_items_and_boms",
 			args: {
-				print_order: this.frm.doc.name
+				print_order: this.frm.doc.name,
 			},
 			freeze: true,
 			callback: (r) => {
 				if (!r.exc) {
 					this.frm.reload_doc();
 				}
-			}
+			},
 		});
 	}
 
 	make_sales_order() {
 		frappe.model.open_mapped_doc({
 			method: "textile.fabric_printing.doctype.print_order.print_order.make_sales_order",
-			frm: this.frm
+			frm: this.frm,
 		});
 	}
 
@@ -815,14 +815,14 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 		return frappe.call({
 			method: "textile.fabric_printing.doctype.print_order.print_order.create_work_orders",
 			args: {
-				print_order: this.frm.doc.name
+				print_order: this.frm.doc.name,
 			},
 			freeze: true,
 			callback: (r) => {
 				if (!r.exc) {
 					this.frm.reload_doc();
 				}
-			}
+			},
 		});
 	}
 
@@ -835,12 +835,12 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 					"fabric_transfer_qty": flt(data.fabric_transfer_qty),
 				},
 				freeze: 1,
-				callback: function (r) {
+				callback: function(r) {
 					if (!r.exc) {
 						let doclist = frappe.model.sync(r.message);
 						frappe.set_route("Form", doclist[0].doctype, doclist[0].name);
 					}
-				}
+				},
 			});
 		}, null, true);
 	}
@@ -853,12 +853,12 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				"purpose": "Material Transfer",
 			},
 			freeze: 1,
-			callback: function (r) {
+			callback: function(r) {
 				if (!r.exc) {
 					let doclist = frappe.model.sync(r.message);
 					frappe.set_route("Form", doclist[0].doctype, doclist[0].name);
 				}
-			}
+			},
 		});
 	}
 
@@ -870,12 +870,12 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				"purpose": "Material Issue",
 			},
 			freeze: 1,
-			callback: function (r) {
+			callback: function(r) {
 				if (!r.exc) {
 					let doclist = frappe.model.sync(r.message);
 					frappe.set_route("Form", doclist[0].doctype, doclist[0].name);
 				}
-			}
+			},
 		});
 	}
 
@@ -926,12 +926,12 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				selected_rows: selected_rows,
 			},
 			freeze: 1,
-			callback: function (r) {
+			callback: function(r) {
 				if (!r.exc) {
 					let doclist = frappe.model.sync(r.message);
 					frappe.set_route("Form", doclist[0].doctype, doclist[0].name);
 				}
-			}
+			},
 		});
 	}
 
@@ -942,12 +942,12 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				source_name: this.frm.doc.name,
 			},
 			freeze: 1,
-			callback: function (r) {
+			callback: function(r) {
 				if (!r.exc) {
 					let doclist = frappe.model.sync(r.message);
 					frappe.set_route("Form", doclist[0].doctype, doclist[0].name);
 				}
-			}
+			},
 		});
 	}
 
@@ -955,7 +955,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 		frappe.route_options = {
 			print_order: this.frm.doc.name,
 			selected_page_count: 100,
-		}
+		};
 		return frappe.set_route("print-work-order");
 	}
 
@@ -979,7 +979,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			this.frm.dashboard.show_progress(
 				progress_data.title || "Progress",
 				cint(progress_data.total) ? cint(progress_data.progress) / cint(progress_data.total) * 100 : 0,
-				progress_data.description
+				progress_data.description,
 			);
 
 			if (progress_data.reload) {
@@ -995,13 +995,13 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 
 		erpnext.utils.show_progress_for_qty({
 			frm: this.frm,
-			title: __('Production Status'),
+			title: __("Production Status"),
 			total_qty: this.frm.doc.total_print_length,
 			progress_bars: [
 				{
-					title: __('<b>Produced:</b> {0} / {1} {2} ({3}%)', [
-						frappe.format(produced_qty, {'fieldtype': 'Float'}, { inline: 1 }),
-						frappe.format(this.frm.doc.total_print_length, {'fieldtype': 'Float'}, { inline: 1 }),
+					title: __("<b>Produced:</b> {0} / {1} {2} ({3}%)", [
+						frappe.format(produced_qty, {"fieldtype": "Float"}, {inline: 1}),
+						frappe.format(this.frm.doc.total_print_length, {"fieldtype": "Float"}, {inline: 1}),
 						"Meter",
 						format_number(produced_qty / this.frm.doc.total_print_length * 100, null, 1),
 					]),
@@ -1011,8 +1011,8 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				},
 				{
 					title: __("<b>Remaining:</b> {0} {1}", [
-						frappe.format(remaining_print, {'fieldtype': 'Float'}, { inline: 1 }),
-						"Meter"
+						frappe.format(remaining_print, {"fieldtype": "Float"}, {inline: 1}),
+						"Meter",
 					]),
 					completed_qty: remaining_print,
 					progress_class: "progress-bar-warning",
@@ -1035,13 +1035,13 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 
 		erpnext.utils.show_progress_for_qty({
 			frm: this.frm,
-			title: __('Packing Status'),
+			title: __("Packing Status"),
 			total_qty: this.frm.doc.total_print_length,
 			progress_bars: [
 				{
-					title: __('<b>Packed:</b> {0} / {1} {2} ({3}%)', [
-						frappe.format(packed_qty, {'fieldtype': 'Float'}, { inline: 1 }),
-						frappe.format(this.frm.doc.total_print_length, {'fieldtype': 'Float'}, { inline: 1 }),
+					title: __("<b>Packed:</b> {0} / {1} {2} ({3}%)", [
+						frappe.format(packed_qty, {"fieldtype": "Float"}, {inline: 1}),
+						frappe.format(this.frm.doc.total_print_length, {"fieldtype": "Float"}, {inline: 1}),
 						"Meter",
 						format_number(packed_qty / this.frm.doc.total_print_length * 100, null, 1),
 					]),
@@ -1051,7 +1051,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				},
 				{
 					title: __("<b>Rejected:</b> {0} {1} ({2}%)", [
-						frappe.format(rejected_qty, {'fieldtype': 'Float'}, { inline: 1 }),
+						frappe.format(rejected_qty, {"fieldtype": "Float"}, {inline: 1}),
 						"Meter",
 						format_number(rejected_qty / this.frm.doc.total_print_length * 100, null, 1),
 					]),
@@ -1060,7 +1060,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				},
 				{
 					title: __("<b>Shrinked:</b> {0} {1} ({2}%)", [
-						frappe.format(shrinked_qty, {'fieldtype': 'Float'}, { inline: 1 }),
+						frappe.format(shrinked_qty, {"fieldtype": "Float"}, {inline: 1}),
 						"Meter",
 						format_number(shrinked_qty / this.frm.doc.total_print_length * 100, null, 1),
 					]),
@@ -1069,8 +1069,8 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				},
 				{
 					title: __("<b>To Pack:</b> {0} {1}", [
-						frappe.format(to_pack_qty, {'fieldtype': 'Float'}, { inline: 1 }),
-						"Meter"
+						frappe.format(to_pack_qty, {"fieldtype": "Float"}, {inline: 1}),
+						"Meter",
 					]),
 					completed_qty: to_pack_qty,
 					progress_class: "progress-bar-warning",
@@ -1097,13 +1097,13 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 
 		erpnext.utils.show_progress_for_qty({
 			frm: this.frm,
-			title: __('Delivery Status'),
+			title: __("Delivery Status"),
 			total_qty: this.frm.doc.total_print_length,
 			progress_bars: [
 				{
-					title: __('<b>Delivered:</b> {0} / {1} {2} ({3}%)', [
-						frappe.format(delivered_qty, {'fieldtype': 'Float'}, { inline: 1 }),
-						frappe.format(this.frm.doc.total_print_length, {'fieldtype': 'Float'}, { inline: 1 }),
+					title: __("<b>Delivered:</b> {0} / {1} {2} ({3}%)", [
+						frappe.format(delivered_qty, {"fieldtype": "Float"}, {inline: 1}),
+						frappe.format(this.frm.doc.total_print_length, {"fieldtype": "Float"}, {inline: 1}),
 						"Meter",
 						format_number(delivered_qty / this.frm.doc.total_print_length * 100, null, 1),
 					]),
@@ -1113,8 +1113,8 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 				},
 				{
 					title: __("<b>Ready for Delivery:</b> {0} {1}", [
-						frappe.format(to_deliver, {'fieldtype': 'Float'}, { inline: 1 }),
-						"Meter"
+						frappe.format(to_deliver, {"fieldtype": "Float"}, {inline: 1}),
+						"Meter",
 					]),
 					completed_qty: to_deliver,
 					progress_class: "progress-bar-warning",

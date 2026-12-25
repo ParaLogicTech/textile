@@ -3,11 +3,12 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt, cint
 from frappe.model.document import Document
-from textile.utils import validate_textile_item, printing_components
+from frappe.utils import cint, flt
 
-filter_fields = ['default_material_request_type', 'fabric_material', 'fabric_type']
+from textile.utils import printing_components, validate_textile_item
+
+filter_fields = ["default_material_request_type", "fabric_material", "fabric_type"]
 
 
 class PrintProcessRule(Document):
@@ -37,13 +38,13 @@ class PrintProcessRule(Document):
 		filters = {}
 
 		if not self.is_new():
-			filters['name'] = ['!=', self.name]
+			filters["name"] = ["!=", self.name]
 
 		for f in filter_fields:
 			if self.get(f):
 				filters[f] = self.get(f)
 			else:
-				filters[f] = ['is', 'not set']
+				filters[f] = ["is", "not set"]
 
 		existing = frappe.get_all("Print Process Rule", filters=filters)
 		if existing:
@@ -180,14 +181,14 @@ def get_print_process_rule_docs():
 
 def get_print_process_rule_names():
 	def generator():
-		names = [d.name for d in frappe.get_all('Print Process Rule')]
+		names = [d.name for d in frappe.get_all("Print Process Rule")]
 		return names
 
 	return frappe.cache.get_value("print_process_rule_names", generator)
 
 
 def clear_print_process_rule_cache():
-	frappe.cache.delete_value('print_process_rule_names')
+	frappe.cache.delete_value("print_process_rule_names")
 
 
 @frappe.whitelist()

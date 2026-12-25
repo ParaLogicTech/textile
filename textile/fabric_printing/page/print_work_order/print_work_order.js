@@ -1,6 +1,6 @@
 frappe.provide("textile");
 
-frappe.pages['print-work-order'].on_page_show = function(wrapper) {
+frappe.pages["print-work-order"].on_page_show = function(wrapper) {
 	if (!textile.print_work_order_list) {
 		textile.print_work_order_list = new textile.PrintWorkOrder(wrapper);
 		window.cur_list = textile.print_work_order_list.list_view;
@@ -10,14 +10,14 @@ frappe.pages['print-work-order'].on_page_show = function(wrapper) {
 			textile.print_work_order_list.list_view.show();
 		}
 	}
-}
+};
 
 textile.PrintWorkOrder = class PrintWorkOrder {
 	constructor(wrapper) {
 		this.page = frappe.ui.make_app_page({
 			parent: wrapper,
 			title: __("Print Work Order"),
-			single_column: false
+			single_column: false,
 		});
 		this.parent = wrapper;
 
@@ -30,7 +30,7 @@ textile.PrintWorkOrder = class PrintWorkOrder {
 			parent: this.parent,
 		});
 	}
-}
+};
 
 textile.PrintWorkOrderList = class PrintWorkOrderList extends textile.PrintListView {
 	get_progress_html(doc) {
@@ -69,4 +69,4 @@ textile.PrintWorkOrderList = class PrintWorkOrderList extends textile.PrintListV
 			</div>
 		`;
 	}
-}
+};

@@ -3,27 +3,27 @@ from frappe import _
 
 
 def boot_session(bootinfo):
-	if frappe.session['user'] != 'Guest':
-		if not bootinfo.get('additional_sle_filters'):
+	if frappe.session["user"] != "Guest":
+		if not bootinfo.get("additional_sle_filters"):
 			bootinfo.additional_sle_filters = []
 
 		bootinfo.additional_sle_filters.append({
-			'label': _("Fabric Item"),
-			'fieldname': 'fabric_item',
-			'fieldtype': 'Link',
-			'options': 'Item',
-			'get_query': {
-				'filters': {
-					'textile_item_type': ['in', ['Greige Fabric', 'Ready Fabric']]
-				}
-			}
+			"label": _("Fabric Item"),
+			"fieldname": "fabric_item",
+			"fieldtype": "Link",
+			"options": "Item",
+			"get_query": {
+				"filters": {
+					"textile_item_type": ["in", ["Greige Fabric", "Ready Fabric"]],
+				},
+			},
 		})
 
 
 def set_sle_item_conditions(filters, conditions, alias="`tabItem`"):
 	from textile.utils import get_combined_fabric_items
 
-	fabric_item = filters.get('fabric_item')
+	fabric_item = filters.get("fabric_item")
 	if fabric_item:
 		combined = get_combined_fabric_items(fabric_item)
 		if combined.textile_item_type not in ("Ready Fabric", "Greige Fabric"):

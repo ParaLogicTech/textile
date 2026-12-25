@@ -2,10 +2,10 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe import _, scrub, unscrub
-from frappe.utils import cint, cstr, flt, getdate, add_days
-from frappe.desk.query_report import group_report_data
 from erpnext.setup.doctype.uom_conversion_factor.uom_conversion_factor import get_uom_conv_factor
+from frappe import _, scrub, unscrub
+from frappe.desk.query_report import group_report_data
+from frappe.utils import add_days, cint, cstr, flt, getdate
 
 
 def execute(filters=None):
@@ -21,8 +21,8 @@ class CoatingProductionRegister:
 		if self.filters.from_date > self.filters.to_date:
 			frappe.throw(_("Date Range is incorrect"))
 
-		self.show_item_name = frappe.defaults.get_global_default('item_naming_by') != "Item Name"
-		self.show_customer_name = frappe.defaults.get_global_default('cust_master_name') == "Naming Series"
+		self.show_item_name = frappe.defaults.get_global_default("item_naming_by") != "Item Name"
+		self.show_customer_name = frappe.defaults.get_global_default("cust_master_name") == "Naming Series"
 
 	def run(self):
 		self.get_data()
@@ -95,7 +95,7 @@ class CoatingProductionRegister:
 		if self.filters.coating_order:
 			if isinstance(self.filters.coating_order, str):
 				self.filters.coating_order = cstr(self.filters.coating_order).strip()
-				self.filters.coating_order = [d.strip() for d in self.filters.coating_order.split(',') if d]
+				self.filters.coating_order = [d.strip() for d in self.filters.coating_order.split(",") if d]
 
 			conditions.append("se.coating_order in %(coating_order)s")
 
@@ -141,7 +141,7 @@ class CoatingProductionRegister:
 
 		# Sum
 		uoms = set()
-		sum_fields = ['length', 'area', 'net_weight']
+		sum_fields = ["length", "area", "net_weight"]
 		for d in data:
 			for f in sum_fields:
 				totals[f] = flt(totals.get(f)) + flt(d.get(f))
@@ -152,10 +152,10 @@ class CoatingProductionRegister:
 			totals.uom = list(uoms)[0]
 
 		if data:
-			if 'coating_order' in grouped_by:
-				totals.customer = data[0].get('customer')
-				totals.fabric_item = data[0].get('fabric_item')
-				totals.coating_item = data[0].get('coating_item')
+			if "coating_order" in grouped_by:
+				totals.customer = data[0].get("customer")
+				totals.fabric_item = data[0].get("fabric_item")
+				totals.coating_item = data[0].get("coating_item")
 
 		group_reference_doctypes = {
 			"fabric_item": "Item",
@@ -166,27 +166,27 @@ class CoatingProductionRegister:
 		reference_field = group_field[0] if isinstance(group_field, (list, tuple)) else group_field
 		reference_dt = group_reference_doctypes.get(reference_field, unscrub(cstr(reference_field)))
 
-		totals['reference_type'] = reference_dt
+		totals["reference_type"] = reference_dt
 		if not group_field:
-			totals['reference'] = "'Total'"
+			totals["reference"] = "'Total'"
 		elif not reference_dt:
-			totals['reference'] = "'{0}'".format(grouped_by.get(reference_field))
+			totals["reference"] = "'{0}'".format(grouped_by.get(reference_field))
 		else:
-			totals['reference'] = grouped_by.get(reference_field)
+			totals["reference"] = grouped_by.get(reference_field)
 
 		if not group_field and self.group_by == [None]:
-			totals['reference'] = "'Total'"
+			totals["reference"] = "'Total'"
 
-		totals['disable_item_formatter'] = cint(self.show_item_name)
+		totals["disable_item_formatter"] = cint(self.show_item_name)
 
-		if totals.get('fabric_item'):
-			totals['fabric_item_name'] = data[0].fabric_item_name
+		if totals.get("fabric_item"):
+			totals["fabric_item_name"] = data[0].fabric_item_name
 
-		if totals.get('coating_item'):
-			totals['coating_item_name'] = data[0].coating_item_name
+		if totals.get("coating_item"):
+			totals["coating_item_name"] = data[0].coating_item_name
 
-		if totals.get('customer'):
-			totals['customer_name'] = data[0].customer_name
+		if totals.get("customer"):
+			totals["customer_name"] = data[0].customer_name
 
 		return totals
 
@@ -212,9 +212,9 @@ class CoatingProductionRegister:
 		self.chart_data = {
 			"data": {
 				"labels": labels,
-				'datasets': [total_dataset]
+				"datasets": [total_dataset],
 			},
-			"colors": ['purple'],
+			"colors": ["purple"],
 			"type": "line",
 			"fieldtype": "Float",
 		}
@@ -227,78 +227,78 @@ class CoatingProductionRegister:
 				"label": _("Date/Time"),
 				"fieldname": "posting_dt",
 				"fieldtype": "Datetime",
-				"width": 90
+				"width": 90,
 			},
 			{
 				"label": _("Length (Meter)"),
 				"fieldname": "length",
 				"fieldtype": "Float",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Area (Sq. Mtr)"),
 				"fieldname": "area",
 				"fieldtype": "Float",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Weight (Kg)"),
 				"fieldname": "net_weight",
 				"fieldtype": "Float",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Coating Order"),
 				"fieldname": "coating_order",
 				"fieldtype": "Link",
 				"options": "coating Order",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Stock Entry"),
 				"fieldname": "stock_entry",
 				"fieldtype": "Link",
 				"options": "Stock Entry",
-				"width": 120
+				"width": 120,
 			},
 			{
 				"label": _("Customer"),
 				"fieldname": "customer",
 				"fieldtype": "Link",
 				"options": "Customer",
-				"width": 80 if self.show_customer_name else 150
+				"width": 80 if self.show_customer_name else 150,
 			},
 			{
 				"label": _("Customer Name"),
 				"fieldname": "customer_name",
 				"fieldtype": "Data",
-				"width": 150
+				"width": 150,
 			},
 			{
 				"label": _("Fabric Item"),
 				"fieldname": "fabric_item",
 				"fieldtype": "Link",
 				"options": "Item",
-				"width": 120 if self.show_item_name else 150
+				"width": 120 if self.show_item_name else 150,
 			},
 			{
 				"label": _("Fabric Item Name"),
 				"fieldname": "fabric_item_name",
 				"fieldtype": "Data",
-				"width": 250
+				"width": 250,
 			},
 			{
 				"label": _("Coating Item"),
 				"fieldname": "coating_item",
 				"fieldtype": "Link",
 				"options": "Item",
-				"width": 100 if self.show_item_name else 150
+				"width": 100 if self.show_item_name else 150,
 			},
 			{
 				"label": _("Coating Item Name"),
 				"fieldname": "coating_item_name",
 				"fieldtype": "Data",
-				"width": 160
+				"width": 160,
 			},
 		]
 
@@ -310,36 +310,36 @@ class CoatingProductionRegister:
 				"fieldname": "reference",
 				"fieldtype": "Dynamic Link",
 				"options": "reference_type",
-				"width": 200
+				"width": 200,
 			})
 
-			exclude_columns.add('stock_entry')
+			exclude_columns.add("stock_entry")
 
 			if self.filters.totals_only:
 				# potential empty columns
 				exclude_columns = exclude_columns.union({
-					'posting_dt', 'coating_order', 'work_order', 'customer', 'customer_name',
-					'fabric_item', 'fabric_item_name'
+					"posting_dt", "coating_order", "work_order", "customer", "customer_name",
+					"fabric_item", "fabric_item_name",
 				})
 
 				if "customer" in self.group_by:
-					exclude_columns.remove('customer')
-					exclude_columns.remove('customer_name')
-				
+					exclude_columns.remove("customer")
+					exclude_columns.remove("customer_name")
+
 				if "fabric_item" in self.group_by:
-					exclude_columns.remove('fabric_item')
-					exclude_columns.remove('fabric_item_name')
-					
+					exclude_columns.remove("fabric_item")
+					exclude_columns.remove("fabric_item_name")
+
 				if "coating_order" in self.group_by:
-					exclude_columns.remove('coating_order')
+					exclude_columns.remove("coating_order")
 
 		if not self.show_customer_name:
-			exclude_columns.add('customer_name')
+			exclude_columns.add("customer_name")
 
 		if not self.show_item_name:
-			exclude_columns.add('fabric_item_name')
-			exclude_columns.add('coating_item_name')
+			exclude_columns.add("fabric_item_name")
+			exclude_columns.add("coating_item_name")
 
-		columns = [c for c in columns if c['fieldname'] not in exclude_columns]
+		columns = [c for c in columns if c["fieldname"] not in exclude_columns]
 
 		self.columns = columns

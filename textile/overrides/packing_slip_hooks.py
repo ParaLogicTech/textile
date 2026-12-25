@@ -1,8 +1,11 @@
 import frappe
-from frappe import _
 from erpnext.stock.doctype.packing_slip.packing_slip import PackingSlip
+from frappe import _
+
+from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import (
+	validate_transaction_against_pretreatment_order,
+)
 from textile.fabric_printing.doctype.print_order.print_order import validate_transaction_against_print_order
-from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import validate_transaction_against_pretreatment_order
 from textile.overrides.taxes_and_totals_hooks import calculate_panel_qty
 from textile.utils import is_row_return_fabric
 
@@ -58,7 +61,7 @@ class PackingSlipDP(PackingSlip):
 				["greige_fabric_item", "greige_fabric_item_name", "uom", "wip_warehouse"], as_dict=1)
 
 			if not self.has_return_fabric(order_details.greige_fabric_item):
-				self.append('items', {
+				self.append("items", {
 					"item_code": order_details.greige_fabric_item,
 					"item_name": "{0} ({1})".format(order_details.greige_fabric_item_name, _("Return Fabric")),
 					"qty": 0,
@@ -74,7 +77,7 @@ class PackingSlipDP(PackingSlip):
 			], as_dict=1)
 
 			if not self.has_return_fabric(order_details.fabric_item):
-				self.append('items', {
+				self.append("items", {
 					"item_code": order_details.fabric_item,
 					"item_name": "{0} ({1})".format(order_details.fabric_item_name, _("Return Fabric")),
 					"qty": 0,
@@ -90,7 +93,7 @@ class PackingSlipDP(PackingSlip):
 	def update_previous_doc_status(self):
 		super().update_previous_doc_status()
 
-		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get('pretreatment_order')])
+		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get("pretreatment_order")])
 		for name in pretreatment_orders:
 			doc = frappe.get_doc("Pretreatment Order", name)
 			doc.set_production_packing_status(update=True)
@@ -98,8 +101,8 @@ class PackingSlipDP(PackingSlip):
 			doc.set_status(update=True)
 			doc.notify_update()
 
-		print_orders = set([d.print_order for d in self.items if d.get('print_order')])
-		print_order_row_names = [d.print_order_item for d in self.items if d.get('print_order_item')]
+		print_orders = set([d.print_order for d in self.items if d.get("print_order")])
+		print_order_row_names = [d.print_order_item for d in self.items if d.get("print_order_item")]
 		for name in print_orders:
 			doc = frappe.get_doc("Print Order", name)
 			doc.set_production_packing_status(update=True)
@@ -113,8 +116,8 @@ class PackingSlipDP(PackingSlip):
 
 
 def update_packing_slip_mapper(item_mapper, source_doctype):
-	if not item_mapper.get('field_map'):
-		item_mapper['field_map'] = {}
+	if not item_mapper.get("field_map"):
+		item_mapper["field_map"] = {}
 
 	field_map = item_mapper["field_map"]
 

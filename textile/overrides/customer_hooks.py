@@ -1,5 +1,6 @@
 # import frappe
 from frappe import _
+
 from textile.fabric_printing.doctype.print_order.print_order import validate_uom_and_qty_type
 
 
@@ -17,7 +18,7 @@ def override_customer_dashboard(data):
 	else:
 		data["transactions"].append({
 			"label": _("Textile"),
-			"items": textile_items
+			"items": textile_items,
 		})
 
 	return data

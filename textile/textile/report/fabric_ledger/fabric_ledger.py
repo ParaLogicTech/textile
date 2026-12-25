@@ -4,6 +4,7 @@
 import frappe
 from frappe import _
 from frappe.utils import flt
+
 from textile.utils import get_combined_fabric_items
 
 
@@ -14,8 +15,8 @@ def execute(filters=None):
 class FabricLedger:
 	def __init__(self, filters=None):
 		self.filters = frappe._dict(filters or {})
-		self.show_item_name = frappe.defaults.get_global_default('item_naming_by') != "Item Name"
-		self.show_customer_name = frappe.defaults.get_global_default('cust_master_name') == "Naming Series"
+		self.show_item_name = frappe.defaults.get_global_default("item_naming_by") != "Item Name"
+		self.show_customer_name = frappe.defaults.get_global_default("cust_master_name") == "Naming Series"
 		self.has_batches = False
 
 	def run(self):
@@ -34,7 +35,7 @@ class FabricLedger:
 				frappe.throw(_("Item must be Greige Fabric or Ready Fabric"))
 
 		self.filters.rejected_warehouses = frappe.get_all("Warehouse", filters={
-			"is_group": 0, "stock_type": "Rejected"
+			"is_group": 0, "stock_type": "Rejected",
 		}, pluck="name")
 
 		self.filters.shrinkage_stock_entry_type = frappe.db.get_single_value("Fabric Printing Settings", "stock_entry_type_for_fabric_shrinkage")
@@ -54,13 +55,13 @@ class FabricLedger:
 
 		elif self.filters.customer:
 			self.ready_fabric_items = frappe.get_all("Item", filters={
-				"customer": self.filters.customer, "textile_item_type": "Ready Fabric"
+				"customer": self.filters.customer, "textile_item_type": "Ready Fabric",
 			}, pluck="name")
 			self.greige_fabric_items = frappe.get_all("Item", filters={
-				"customer": self.filters.customer, "textile_item_type": "Greige Fabric"
+				"customer": self.filters.customer, "textile_item_type": "Greige Fabric",
 			}, pluck="name")
 			self.printed_fabric_items = frappe.get_all("Item", filters={
-				"customer": self.filters.customer, "textile_item_type": "Printed Design"
+				"customer": self.filters.customer, "textile_item_type": "Printed Design",
 			}, pluck="name")
 
 		self.filters.fabric_item_codes = list(set(self.greige_fabric_items + self.ready_fabric_items + self.printed_fabric_items))
@@ -177,7 +178,7 @@ class FabricLedger:
 		for sle in self.data:
 			voucher_key = (sle.posting_date, sle.document_type, sle.document_no)
 			voucher_dict = voucher_map.setdefault(voucher_key, frappe._dict({
-				"actual_qty": 0, "packed_qty": 0, "fabric_items": {}
+				"actual_qty": 0, "packed_qty": 0, "fabric_items": {},
 			}))
 
 			row = voucher_dict.fabric_items.get(sle.fabric_item)

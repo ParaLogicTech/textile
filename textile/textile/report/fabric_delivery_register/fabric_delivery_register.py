@@ -2,8 +2,8 @@
 # For license information, please see license.txt
 
 # import frappe
-from frappe import _
 from erpnext.selling.report.sales_details.sales_details import SalesPurchaseDetailsReport
+from frappe import _
 
 
 def execute(filters=None):
@@ -84,17 +84,17 @@ class FabricSalesPurchaseReport(SalesPurchaseDetailsReport):
 
 			fabric_items = set([d.fabric_item for d in data if d.fabric_item])
 			if len(fabric_items) == 1:
-				totals['fabric_item'] = list(fabric_items)[0]
+				totals["fabric_item"] = list(fabric_items)[0]
 
-		if totals.get('fabric_item'):
-			totals['fabric_item_name'] = data[0].fabric_item_name
+		if totals.get("fabric_item"):
+			totals["fabric_item_name"] = data[0].fabric_item_name
 
 		return totals
 
 	def fieldname_to_doctype(self, fieldname):
 		if fieldname == "fabric_item":
 			return "Item"
-		
+
 		return super().fieldname_to_doctype(fieldname)
 
 	def get_columns(self):
@@ -106,29 +106,29 @@ class FabricSalesPurchaseReport(SalesPurchaseDetailsReport):
 				"label": _("Fabric Name"),
 				"fieldname": "fabric_item_name",
 				"fieldtype": "Data",
-				"width": 150
+				"width": 150,
 			})
 
 		qty_index = next((i for i, c in enumerate(columns) if c.get("fieldname") == "qty"), 100)
-		columns[qty_index+1:qty_index+1] = [
+		columns[qty_index + 1:qty_index + 1] = [
 			{
 				"label": _("Return Qty"),
 				"fieldname": "return_qty",
 				"fieldtype": "Float",
-				"width": 80
+				"width": 80,
 			},
 			{
 				"label": _("Total Qty"),
 				"fieldname": "total_qty",
 				"fieldtype": "Float",
-				"width": 80
+				"width": 80,
 			},
 			{
 				"label": _("Panels"),
 				"fieldname": "panel_qty",
 				"fieldtype": "Float",
 				"precision": 1,
-				"width": 70
+				"width": 70,
 			},
 		]
 
@@ -139,14 +139,14 @@ class FabricSalesPurchaseReport(SalesPurchaseDetailsReport):
 				"fieldname": "print_order",
 				"fieldtype": "Link",
 				"options": "Print Order",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Pretreatment Order"),
 				"fieldname": "pretreatment_order",
 				"fieldtype": "Link",
 				"options": "Pretreatment Order",
-				"width": 100
+				"width": 100,
 			},
 		]
 

@@ -16,7 +16,7 @@ textile.show_print_pricing_dialog = function(customer, customer_name) {
 				args: {
 					item_code: doc.fabric_item,
 					price_list: doc.price_list,
-					customer: doc.customer
+					customer: doc.customer,
 				},
 				callback: (r) => {
 					if (r.message) {
@@ -27,7 +27,7 @@ textile.show_print_pricing_dialog = function(customer, customer_name) {
 						doc.applied_rules = r.message.applied_rules || [];
 						dialog.refresh();
 					}
-				}
+				},
 			});
 		} else {
 			doc.base_printing_rate = null;
@@ -37,7 +37,7 @@ textile.show_print_pricing_dialog = function(customer, customer_name) {
 			doc.applied_rules = [];
 			dialog.refresh();
 		}
-	}
+	};
 
 	const get_fabric_item_name = () => {
 		if (doc.fabric_item) {
@@ -49,7 +49,7 @@ textile.show_print_pricing_dialog = function(customer, customer_name) {
 		} else {
 			dialog.set_value("fabric_item_name", null);
 		}
-	}
+	};
 
 	const get_customer_name = () => {
 		if (doc.customer) {
@@ -61,7 +61,7 @@ textile.show_print_pricing_dialog = function(customer, customer_name) {
 		} else {
 			dialog.set_value("customer_name", null);
 		}
-	}
+	};
 
 	const dialog = new frappe.ui.Dialog({
 		title: __("Check Printing Rate"),
@@ -112,8 +112,8 @@ textile.show_print_pricing_dialog = function(customer, customer_name) {
 				reqd: 1,
 				get_query: () => {
 					return {
-						filters: {selling: 1}
-					}
+						filters: {selling: 1},
+					};
 				},
 				onchange: () => {
 					get_price();
@@ -146,7 +146,7 @@ textile.show_print_pricing_dialog = function(customer, customer_name) {
 				fieldname: "price_list_rate",
 				fieldtype: "Currency",
 				read_only: 1,
-				bold: 1
+				bold: 1,
 			},
 			{
 				fieldtype: "Section Break",
@@ -165,29 +165,29 @@ textile.show_print_pricing_dialog = function(customer, customer_name) {
 						fieldtype: "Link",
 						options: "Print Pricing Rule",
 						read_only: 1,
-						in_list_view: 1
+						in_list_view: 1,
 					},
 					{
 						label: __("Type"),
 						fieldname: "type",
 						fieldtype: "Data",
 						read_only: 1,
-						in_list_view: 1
+						in_list_view: 1,
 					},
 					{
 						label: __("Value"),
 						fieldname: "value",
 						fieldtype: "Float",
 						read_only: 1,
-						in_list_view: 1
+						in_list_view: 1,
 					},
-				]
+				],
 			},
 		],
 		doc: doc,
 	});
 	dialog.show();
-}
+};
 
 
 // Pretreatment Pricing Check Dialog
@@ -206,7 +206,7 @@ textile.show_pretreatment_pricing_dialog = function(customer, customer_name) {
 				args: {
 					item_code: doc.fabric_item,
 					price_list: doc.price_list,
-					customer: doc.customer
+					customer: doc.customer,
 				},
 				callback: (r) => {
 					if (r.message) {
@@ -217,7 +217,7 @@ textile.show_pretreatment_pricing_dialog = function(customer, customer_name) {
 						doc.applied_rules = r.message.applied_rules || [];
 						dialog.refresh();
 					}
-				}
+				},
 			});
 		} else {
 			doc.base_pretreatment_rate = null;
@@ -227,7 +227,7 @@ textile.show_pretreatment_pricing_dialog = function(customer, customer_name) {
 			doc.applied_rules = [];
 			dialog.refresh();
 		}
-	}
+	};
 
 	const get_fabric_item_name = () => {
 		if (doc.fabric_item) {
@@ -239,7 +239,7 @@ textile.show_pretreatment_pricing_dialog = function(customer, customer_name) {
 		} else {
 			dialog.set_value("fabric_item_name", null);
 		}
-	}
+	};
 
 	const get_customer_name = () => {
 		if (doc.customer) {
@@ -251,7 +251,7 @@ textile.show_pretreatment_pricing_dialog = function(customer, customer_name) {
 		} else {
 			dialog.set_value("customer_name", null);
 		}
-	}
+	};
 
 	const dialog = new frappe.ui.Dialog({
 		title: __("Check Pretreatment Rate"),
@@ -302,8 +302,8 @@ textile.show_pretreatment_pricing_dialog = function(customer, customer_name) {
 				reqd: 1,
 				get_query: () => {
 					return {
-						filters: {selling: 1}
-					}
+						filters: {selling: 1},
+					};
 				},
 				onchange: () => {
 					get_price();
@@ -336,7 +336,7 @@ textile.show_pretreatment_pricing_dialog = function(customer, customer_name) {
 				fieldname: "price_list_rate",
 				fieldtype: "Currency",
 				read_only: 1,
-				bold: 1
+				bold: 1,
 			},
 			{
 				fieldtype: "Section Break",
@@ -355,26 +355,26 @@ textile.show_pretreatment_pricing_dialog = function(customer, customer_name) {
 						fieldtype: "Link",
 						options: "Pretreatment Pricing Rule",
 						read_only: 1,
-						in_list_view: 1
+						in_list_view: 1,
 					},
 					{
 						label: __("Type"),
 						fieldname: "type",
 						fieldtype: "Data",
 						read_only: 1,
-						in_list_view: 1
+						in_list_view: 1,
 					},
 					{
 						label: __("Value"),
 						fieldname: "value",
 						fieldtype: "Float",
 						read_only: 1,
-						in_list_view: 1
+						in_list_view: 1,
 					},
-				]
+				],
 			},
 		],
 		doc: doc,
 	});
 	dialog.show();
-}
+};
