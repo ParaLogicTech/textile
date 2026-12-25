@@ -13,6 +13,18 @@ class TestPermissions(FrappeTestCase):
 		self.assertRaises(frappe.PermissionError, frappe.is_whitelisted, get_fabric_item_details)
 		frappe.is_whitelisted(get_rotated_image)
 
+	def test_private_images_are_not_for_website_users(self):
+		image = frappe.get_doc({
+			"doctype": "File",
+			"file_name": "_test_textile_private_image.png",
+			"content": "private image",
+			"is_private": 1,
+		}).insert()
+
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(get_website_user())
+		self.assertRaises(frappe.PermissionError, get_rotated_image, image.file_url)
+
 
 def get_website_user():
 	user = frappe.get_doc({
