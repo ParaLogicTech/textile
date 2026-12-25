@@ -1,4 +1,4 @@
-frappe.listview_settings['Coating Order'] = {
+frappe.listview_settings["Coating Order"] = {
 	add_fields: ["status"],
 
 	get_indicator: function(doc) {

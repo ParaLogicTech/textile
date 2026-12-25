@@ -32,8 +32,8 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 
 		this.frm.set_query("fabric_item", () => {
 			let filters = {
-				'textile_item_type': 'Ready Fabric',
-			}
+				"textile_item_type": "Ready Fabric",
+			};
 			if (this.frm.doc.is_fabric_provided_by_customer) {
 				filters.customer = this.frm.doc.customer;
 			}
@@ -42,9 +42,9 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 
 		this.frm.set_query("coating_item", () => {
 			let filters = {
-				'textile_item_type': 'Process Component',
-				'process_component': 'Coating',
-			}
+				"textile_item_type": "Process Component",
+				"process_component": "Coating",
+			};
 			return erpnext.queries.item(filters);
 		});
 
@@ -59,14 +59,14 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 							item_code: this.frm.doc.fabric_item,
 							warehouse: this.frm.doc.fabric_warehouse,
 							posting_date: frappe.datetime.nowdate(),
-						}
+						},
 					};
 				} else {
 					return {
 						filters: {
 							item: this.frm.doc.fabric_item,
-						}
-					}
+						},
+					};
 				}
 			}
 		});
@@ -84,7 +84,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 				this.frm.add_custom_button(__("Stop"), () => {
 					this.stop_coating_order("Stopped");
 				}, __("Status"));
-			} else if (this.frm.doc.status == 'Stopped') {
+			} else if (this.frm.doc.status == "Stopped") {
 				this.frm.add_custom_button(__("Re-Open"), () => {
 					this.stop_coating_order("Resumed");
 				}, __("Status"));
@@ -126,7 +126,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 		frappe.model.round_floats_in(this.frm.doc);
 
 		let conversion_factors = textile.get_textile_conversion_factors();
-		let uom_to_convert = this.frm.doc.uom + '_to_' + this.frm.doc.stock_uom;
+		let uom_to_convert = this.frm.doc.uom + "_to_" + this.frm.doc.stock_uom;
 		uom_to_convert = uom_to_convert.toLowerCase();
 		let conversion_factor = conversion_factors[uom_to_convert] || 1;
 
@@ -147,7 +147,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 					if (r.message) {
 						this.frm.set_value(r.message);
 					}
-				}
+				},
 			});
 		}
 	}
@@ -166,7 +166,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 					if (r.message) {
 						this.frm.set_value(r.message);
 					}
-				}
+				},
 			});
 		}
 	}
@@ -182,7 +182,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 					if (r.message) {
 						this.frm.set_value("coating_bom", r.message);
 					}
-				}
+				},
 			});
 		} else {
 			this.frm.set_value("coating_bom", null);
@@ -195,76 +195,76 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 
 		let fields = [
 			{
-				fieldtype: 'Float',
-				label: __('Qty for Coating'),
-				fieldname: 'qty',
-				description: __('Max: {0}', [format_number(max)]),
+				fieldtype: "Float",
+				label: __("Qty for Coating"),
+				fieldname: "qty",
+				description: __("Max: {0}", [format_number(max)]),
 				reqd: 1,
-				default: max
+				default: max,
 			},
 			{
-				fieldtype: 'Column Break',
+				fieldtype: "Column Break",
 			},
 			{
-				label: __('Stock UOM'),
-				fieldname: 'stock_uom',
-				fieldtype: 'Data',
+				label: __("Stock UOM"),
+				fieldname: "stock_uom",
+				fieldtype: "Data",
 				default: doc.stock_uom,
 				read_only: 1,
 			},
 			{
-				fieldtype: 'Section Break',
+				fieldtype: "Section Break",
 			},
 			{
-				label: __('Qty to Coat'),
-				fieldname: 'qty_to_coat',
-				fieldtype: 'Float',
+				label: __("Qty to Coat"),
+				fieldname: "qty_to_coat",
+				fieldtype: "Float",
 				default: flt(doc.stock_qty),
 				read_only: 1,
 			},
 			{
-				fieldtype: 'Column Break',
+				fieldtype: "Column Break",
 			},
 			{
-				label: __('Coated Qty'),
-				fieldname: 'coated_qty',
-				fieldtype: 'Float',
+				label: __("Coated Qty"),
+				fieldname: "coated_qty",
+				fieldtype: "Float",
 				default: flt(doc.coated_qty),
 				read_only: 1,
 			},
 			{
-				fieldtype: 'Section Break',
+				fieldtype: "Section Break",
 			},
 			{
-				label: __('Fabric Item'),
-				fieldname: 'fabric_item',
-				fieldtype: 'Link',
+				label: __("Fabric Item"),
+				fieldname: "fabric_item",
+				fieldtype: "Link",
 				options: "Item",
 				default: doc.fabric_item,
 				read_only: 1,
 			},
 			{
-				label: __('Fabric Item Name'),
-				fieldname: 'fabric_item_name',
-				fieldtype: 'Data',
+				label: __("Fabric Item Name"),
+				fieldname: "fabric_item_name",
+				fieldtype: "Data",
 				default: doc.fabric_item_name,
 				read_only: 1,
 			},
 			{
-				fieldtype: 'Column Break',
+				fieldtype: "Column Break",
 			},
 			{
-				label: __('Coating Item'),
-				fieldname: 'coating_item',
-				fieldtype: 'Link',
+				label: __("Coating Item"),
+				fieldname: "coating_item",
+				fieldtype: "Link",
 				options: "Item",
 				default: doc.coating_item,
 				read_only: 1,
 			},
 			{
-				label: __('Coating Item Name'),
-				fieldname: 'coating_item_name',
-				fieldtype: 'Data',
+				label: __("Coating Item Name"),
+				fieldname: "coating_item_name",
+				fieldtype: "Data",
 				default: doc.coating_item_name,
 				read_only: 1,
 			},
@@ -277,7 +277,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 			primary_action: function() {
 				let data = dialog.get_values();
 				if (flt(data.qty) > max_with_allowance) {
-					frappe.msgprint(__('Quantity can not be more than {0}', [format_number(max_with_allowance)]));
+					frappe.msgprint(__("Quantity can not be more than {0}", [format_number(max_with_allowance)]));
 					return;
 				}
 				frappe.call({
@@ -296,14 +296,14 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 							}
 
 							if (r.message.docstatus != 1) {
-								frappe.set_route('Form', r.message.doctype, r.message.name);
+								frappe.set_route("Form", r.message.doctype, r.message.name);
 							}
 						}
-					}
+					},
 				});
 				dialog.hide();
 			},
-			primary_action_label: __('Submit')
+			primary_action_label: __("Submit"),
 		});
 		dialog.show();
 	}
@@ -315,22 +315,22 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 			erpnext.utils.show_progress_for_qty({
 				frm: me.frm,
 				as_html: !me.frm,
-				title: __('Coating Status'),
+				title: __("Coating Status"),
 				total_qty: me.frm.doc.stock_qty,
 				progress_bars: [
 					{
 						title: __("<b>Coated:</b> {0} / {1} {2} ({3}%)", [
-							frappe.format(me.frm.doc.coated_qty, {'fieldtype': 'Float'}, { inline: 1 }),
-							frappe.format(me.frm.doc.stock_qty, {'fieldtype': 'Float'}, { inline: 1 }),
+							frappe.format(me.frm.doc.coated_qty, {"fieldtype": "Float"}, {inline: 1}),
+							frappe.format(me.frm.doc.stock_qty, {"fieldtype": "Float"}, {inline: 1}),
 							me.frm.doc.stock_uom,
-							format_number(me.frm.doc.stock_qty ? me.frm.doc.coated_qty / me.frm.doc.stock_qty * 100: 0, null, 1),
+							format_number(me.frm.doc.stock_qty ? me.frm.doc.coated_qty / me.frm.doc.stock_qty * 100 : 0, null, 1),
 						]),
 						completed_qty: me.frm.doc.coated_qty,
 						progress_class: "progress-bar-success",
 						add_min_width: me.frm.doc.stock_qty ? 0.5 : 0,
 					},
 					{
-						title: __("<b>Coating Remaining:</b> {0} {1}", [frappe.format((me.frm.doc.stock_qty - me.frm.doc.coated_qty), {'fieldtype': 'Float'}, { inline: 1 }), me.frm.doc.stock_uom]),
+						title: __("<b>Coating Remaining:</b> {0} {1}", [frappe.format((me.frm.doc.stock_qty - me.frm.doc.coated_qty), {"fieldtype": "Float"}, {inline: 1}), me.frm.doc.stock_uom]),
 						completed_qty: me.frm.doc.stock_qty - me.frm.doc.coated_qty,
 						progress_class: "progress-bar-warning",
 					},
@@ -360,7 +360,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 				if (r.message) {
 					this.frm.reload_doc();
 				}
-			}
+			},
 		});
 	}
 };

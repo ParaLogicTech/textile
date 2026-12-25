@@ -1,14 +1,15 @@
 import frappe
-from frappe import _
-from frappe.utils import getdate, cstr, flt, cint, clean_whitespace
-from erpnext.utilities.transaction_base import TransactionBase
 from erpnext.accounts.party import validate_party_frozen_disabled
-from textile.utils import validate_textile_item, gsm_to_grams
 from erpnext.selling.doctype.customer.customer import is_internal_company_customer
-from erpnext.stock.get_item_details import get_bin_details, is_item_uom_convertible
 from erpnext.stock.doctype.batch.batch import validate_batch_no
+from erpnext.stock.get_item_details import get_bin_details, is_item_uom_convertible
+from erpnext.utilities.transaction_base import TransactionBase
+from frappe import _
 from frappe.model.document import get_controller
 from frappe.model.utils import get_fetch_values
+from frappe.utils import cint, clean_whitespace, cstr, flt, getdate
+
+from textile.utils import gsm_to_grams, validate_textile_item
 
 
 class TextileOrder(TransactionBase):
@@ -28,11 +29,11 @@ class TextileOrder(TransactionBase):
 		self.title = "{0} {1} {2} m".format(
 			customer_name,
 			fabric_material_abbr or "Xx",
-			cint(flt(qty, 0))
+			cint(flt(qty, 0)),
 		)
 
 	def clean_remarks(self):
-		fields = ['remarks', 'notes', 'po_no']
+		fields = ["remarks", "notes", "po_no"]
 		for f in fields:
 			if self.meta.has_field(f):
 				self.set(f, clean_whitespace(self.get(f)))
@@ -104,28 +105,28 @@ class TextileOrder(TransactionBase):
 
 		if not pretreatment_order:
 			frappe.throw(_("Pretreatment Order {0} does not exist").format(
-				frappe.bold(self.pretreatment_order)
+				frappe.bold(self.pretreatment_order),
 			))
 
 		if pretreatment_order.docstatus != 1:
 			frappe.throw(_("{0} is not submitted").format(
-				frappe.get_desk_link("Pretreatment Order", self.pretreatment_order)
+				frappe.get_desk_link("Pretreatment Order", self.pretreatment_order),
 			))
 
 		if not pretreatment_order.is_internal_customer and self.customer != pretreatment_order.customer:
 			frappe.throw(_("Customer does not match with {0}. Customer should be {1}").format(
 				frappe.get_desk_link("Pretreatment Order", self.pretreatment_order),
-				frappe.bold(pretreatment_order.customer)
+				frappe.bold(pretreatment_order.customer),
 			))
 		if self.fabric_item != pretreatment_order.ready_fabric_item:
 			frappe.throw(_("Ready Fabric Item does not match with {0}. Fabric Item should be {1}").format(
 				frappe.get_desk_link("Pretreatment Order", self.pretreatment_order),
-				frappe.bold(pretreatment_order.ready_fabric_item)
+				frappe.bold(pretreatment_order.ready_fabric_item),
 			))
 		if self.fabric_warehouse != pretreatment_order.fg_warehouse:
 			frappe.throw(_("Fabric Warehouse does not match with {0}'s Finished Goods Warehouse. Fabric Warehouse should be {1}").format(
 				frappe.get_desk_link("Pretreatment Order", self.pretreatment_order),
-				frappe.bold(pretreatment_order.fg_warehouse)
+				frappe.bold(pretreatment_order.fg_warehouse),
 			))
 
 	def validate_fabric_item(self, textile_item_type, prefix=None):
@@ -142,12 +143,12 @@ class TextileOrder(TransactionBase):
 
 				if not item_details.is_customer_provided_item:
 					frappe.throw(_("{0} {1} is not a Customer Provided Item").format(
-						fabric_label, frappe.bold(self.fabric_item)
+						fabric_label, frappe.bold(self.fabric_item),
 					))
 
 				if item_details.customer != self.customer and self.has_fabric_or_customer_changed(fabric_field):
 					frappe.throw(_("Customer Provided {0} {1} does not belong to Customer {2}").format(
-						fabric_label, frappe.bold(fabric_item), frappe.bold(self.customer)
+						fabric_label, frappe.bold(fabric_item), frappe.bold(self.customer),
 					))
 
 	def has_fabric_or_customer_changed(self, fabric_field):
@@ -244,7 +245,7 @@ class TextileOrder(TransactionBase):
 		is_convertible = frappe.local_cache("textile_order_item_convertible_to_uom", (item_code, uom), cache_generator)
 		if not is_convertible:
 			frappe.throw(_("Could not create BOM because {0} is not convertible to {1}").format(
-				frappe.get_desk_link("Item", item_code), uom
+				frappe.get_desk_link("Item", item_code), uom,
 			))
 
 	@staticmethod
@@ -255,7 +256,7 @@ class TextileOrder(TransactionBase):
 		default_bom = frappe.db.get_value("Item", item_code, "default_bom", cache=1)
 		if not default_bom:
 			frappe.throw(_("Could not create BOM because {0} does not have a Default BOM").format(
-				frappe.get_desk_link("Item", item_code)
+				frappe.get_desk_link("Item", item_code),
 			))
 
 	def validate_fabric_batch_no(self, item_code, prefix=None):
@@ -316,7 +317,7 @@ class TextileOrder(TransactionBase):
 			"packed_qty": flt(totals.packed_qty),
 			"rejected_qty": flt(totals.rejected_qty),
 			"reconciled_qty": flt(totals.reconciled_qty),
-			"operations": []
+			"operations": [],
 		})
 
 		operations_data = frappe.db.sql(f"""

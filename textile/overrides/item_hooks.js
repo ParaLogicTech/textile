@@ -1,9 +1,9 @@
-frappe.ui.form.on('Item', {
+frappe.ui.form.on("Item", {
 	setup: function(frm) {
 		frm.events.setup_custom_queries(frm);
 	},
 
-	refresh: function (frm) {
+	refresh: function(frm) {
 		frm.events.set_dynamic_fabric_item_label(frm);
 		frm.events.toggle_image_optimization(frm);
 	},
@@ -41,7 +41,7 @@ frappe.ui.form.on('Item', {
 		frm.events.toggle_image_optimization(frm);
 
 		if (!["Ready Fabric", "Printed Design"].includes(frm.doc.textile_item_type) && frm.doc.fabric_item) {
-			frm.set_value("fabric_item", null)
+			frm.set_value("fabric_item", null);
 		}
 	},
 
@@ -61,8 +61,8 @@ frappe.ui.form.on('Item', {
 				if (r.message) {
 					frm.set_value(r.message);
 				}
-			}
-		})
+			},
+		});
 	},
 
 	set_dynamic_fabric_item_label(frm) {
@@ -79,5 +79,5 @@ frappe.ui.form.on('Item', {
 
 		frm.set_df_property("fabric_item", "label", code_label);
 		frm.set_df_property("fabric_item_name", "label", name_label);
-	}
+	},
 });

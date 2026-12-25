@@ -1,8 +1,12 @@
 import frappe
+
 # from frappe import _
 from erpnext.accounts.doctype.sales_invoice.sales_invoice import SalesInvoice
+
+from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import (
+	validate_transaction_against_pretreatment_order,
+)
 from textile.fabric_printing.doctype.print_order.print_order import validate_transaction_against_print_order
-from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import validate_transaction_against_pretreatment_order
 from textile.utils import is_row_return_fabric
 
 
@@ -28,7 +32,7 @@ class SalesInvoiceDP(SalesInvoice):
 		super().update_previous_doc_status()
 
 		if self.update_stock:
-			pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get('pretreatment_order')])
+			pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get("pretreatment_order")])
 			for name in pretreatment_orders:
 				doc = frappe.get_doc("Pretreatment Order", name)
 				doc.set_delivery_status(update=True)
@@ -41,8 +45,8 @@ class SalesInvoiceDP(SalesInvoice):
 
 				doc.notify_update()
 
-			print_orders = set([d.print_order for d in self.items if d.get('print_order')])
-			print_order_row_names = [d.print_order_item for d in self.items if d.get('print_order_item')]
+			print_orders = set([d.print_order for d in self.items if d.get("print_order")])
+			print_order_row_names = [d.print_order_item for d in self.items if d.get("print_order_item")]
 			for name in print_orders:
 				doc = frappe.get_doc("Print Order", name)
 				doc.set_delivery_status(update=True)

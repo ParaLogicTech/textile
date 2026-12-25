@@ -1,5 +1,6 @@
 import frappe
 from frappe.core.doctype.file.utils import delete_file
+
 from textile.rotated_image import rotated_image_in_use
 
 

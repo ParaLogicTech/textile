@@ -1,8 +1,12 @@
 import frappe
+
 # from frappe import _
 from erpnext.stock.doctype.delivery_note.delivery_note import DeliveryNote
+
+from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import (
+	validate_transaction_against_pretreatment_order,
+)
 from textile.fabric_printing.doctype.print_order.print_order import validate_transaction_against_print_order
-from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import validate_transaction_against_pretreatment_order
 from textile.utils import is_row_return_fabric
 
 
@@ -27,7 +31,7 @@ class DeliveryNoteDP(DeliveryNote):
 	def update_previous_doc_status(self):
 		super().update_previous_doc_status()
 
-		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get('pretreatment_order')])
+		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get("pretreatment_order")])
 		for name in pretreatment_orders:
 			doc = frappe.get_doc("Pretreatment Order", name)
 			doc.set_delivery_status(update=True)
@@ -40,8 +44,8 @@ class DeliveryNoteDP(DeliveryNote):
 			doc.set_status(update=True)
 			doc.notify_update()
 
-		print_orders = set([d.print_order for d in self.items if d.get('print_order')])
-		print_order_row_names = [d.print_order_item for d in self.items if d.get('print_order_item')]
+		print_orders = set([d.print_order for d in self.items if d.get("print_order")])
+		print_order_row_names = [d.print_order_item for d in self.items if d.get("print_order_item")]
 		for name in print_orders:
 			doc = frappe.get_doc("Print Order", name)
 			doc.set_delivery_status(update=True)
@@ -57,12 +61,12 @@ class DeliveryNoteDP(DeliveryNote):
 	def update_status(self, status):
 		super().update_status(status)
 
-		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get('pretreatment_order')])
+		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get("pretreatment_order")])
 		for name in pretreatment_orders:
 			doc = frappe.get_doc("Pretreatment Order", name)
 			doc.run_method("update_status", None)
 
-		print_orders = set([d.print_order for d in self.items if d.get('print_order')])
+		print_orders = set([d.print_order for d in self.items if d.get("print_order")])
 		for name in print_orders:
 			doc = frappe.get_doc("Print Order", name)
 			doc.run_method("update_status", None)

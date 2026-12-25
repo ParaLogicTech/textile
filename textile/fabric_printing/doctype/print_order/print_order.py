@@ -1,29 +1,33 @@
 # Copyright (c) 2023, ParaLogic and contributors
 # For license information, please see license.txt
 
-import frappe
-from frappe import _
-from frappe.utils import flt, cint, round_up
-from frappe.model.mapper import get_mapped_doc
-from frappe.desk.notifications import clear_doctype_notifications
-from textile.fabric_printing.doctype.print_process_rule.print_process_rule import get_print_process_values, get_applicable_papers
-from textile.utils import validate_textile_item, get_textile_conversion_factors, printing_components
-from textile.rotated_image import get_file_id
-from textile.controllers.textile_order import TextileOrder, get_fabric_stock_details
-from erpnext.setup.doctype.item_default_rule.item_default_rule import get_item_default_values
-from erpnext.stock.get_item_details import get_default_cost_center, get_default_rejected_warehouse
-from erpnext.manufacturing.doctype.work_order.work_order import _create_work_orders, get_default_warehouses
-from frappe.desk.reportview import get_match_cond, get_filters_cond
-from erpnext.controllers.queries import get_fields
-from PIL import Image
 import json
 
+import frappe
+from erpnext.controllers.queries import get_fields
+from erpnext.manufacturing.doctype.work_order.work_order import _create_work_orders, get_default_warehouses
+from erpnext.setup.doctype.item_default_rule.item_default_rule import get_item_default_values
+from erpnext.stock.get_item_details import get_default_cost_center, get_default_rejected_warehouse
+from frappe import _
+from frappe.desk.notifications import clear_doctype_notifications
+from frappe.desk.reportview import get_filters_cond, get_match_cond
+from frappe.model.mapper import get_mapped_doc
+from frappe.utils import cint, flt, round_up
+from PIL import Image
+
+from textile.controllers.textile_order import TextileOrder, get_fabric_stock_details
+from textile.fabric_printing.doctype.print_process_rule.print_process_rule import (
+	get_applicable_papers,
+	get_print_process_values,
+)
+from textile.rotated_image import get_file_id
+from textile.utils import get_textile_conversion_factors, printing_components, validate_textile_item
 
 default_fields_map = {
 	"default_printing_uom": "default_uom",
 	"default_printing_gap": "default_gap",
 	"default_printing_qty_type": "default_qty_type",
-	"default_printing_length_uom": "default_length_uom"
+	"default_printing_length_uom": "default_length_uom",
 }
 
 force_customer_fields = ["customer_name"]
@@ -113,10 +117,10 @@ class PrintOrder(TextileOrder):
 
 	def attach_unlinked_item_images(self):
 		filters = {
-			'attached_to_doctype': self.doctype,
-			'attached_to_name': self.name
+			"attached_to_doctype": self.doctype,
+			"attached_to_name": self.name,
 		}
-		files_urls = frappe.db.get_all('File', filters, ['file_url'], order_by="creation", pluck="file_url")
+		files_urls = frappe.db.get_all("File", filters, ["file_url"], order_by="creation", pluck="file_url")
 
 		linked_images = {d.design_image for d in self.items}
 
@@ -132,7 +136,7 @@ class PrintOrder(TextileOrder):
 			row.qty_type = self.default_qty_type
 			row.per_wastage = self.default_wastage
 			row.length_uom = self.default_length_uom
-			self.append('items', row)
+			self.append("items", row)
 
 	def set_design_details_from_image(self):
 		for d in self.items:
@@ -238,7 +242,7 @@ class PrintOrder(TextileOrder):
 		self.add_status_comment(previous_status)
 
 		if update:
-			self.db_set('status', self.status, update_modified=update_modified)
+			self.db_set("status", self.status, update_modified=update_modified)
 
 	def has_work_order_to_pack(self):
 		# Packed in full from other stock or overproduced: closing the order stops these Work Orders
@@ -265,7 +269,7 @@ class PrintOrder(TextileOrder):
 		work_orders = frappe.get_all("Work Order", filters={
 			"print_order": self.name,
 			"docstatus": 1,
-			"status": ["not in", ("Stopped", "Completed")]
+			"status": ["not in", ("Stopped", "Completed")],
 		}, pluck="name")
 
 		for name in work_orders:
@@ -288,7 +292,7 @@ class PrintOrder(TextileOrder):
 		work_orders = frappe.get_all("Work Order", filters={
 			"print_order": self.name,
 			"docstatus": 1,
-			"status": ["=", "Stopped"]
+			"status": ["=", "Stopped"],
 		}, pluck="name")
 
 		for name in work_orders:
@@ -316,7 +320,7 @@ class PrintOrder(TextileOrder):
 
 			if flt(d.per_wastage) > allowance:
 				frappe.throw(_("Row #{0}: Wastage cannot be greater than Over Production Allowance of {1}").format(
-					d.idx, frappe.bold(frappe.format(allowance, df=d.meta.get_field("per_wastage")))
+					d.idx, frappe.bold(frappe.format(allowance, df=d.meta.get_field("per_wastage"))),
 				))
 
 	def validate_process_items(self):
@@ -346,13 +350,13 @@ class PrintOrder(TextileOrder):
 							frappe.throw(_("Fabric GSM is mandatory for {0} {1}. Please set Fabric GSM in {2}").format(
 								field_label,
 								frappe.bold(component_item_name),
-								frappe.get_desk_link("Item", self.fabric_item)
+								frappe.get_desk_link("Item", self.fabric_item),
 							))
 						if not self.fabric_per_pickup:
 							frappe.throw(_("Fabric Pickup % is mandatory for {0} {1}. Please set Fabric Pickup % in {2}").format(
 								field_label,
 								frappe.bold(component_item_name),
-								frappe.get_desk_link("Item", self.fabric_item)
+								frappe.get_desk_link("Item", self.fabric_item),
 							))
 
 	def validate_design_items(self):
@@ -360,7 +364,7 @@ class PrintOrder(TextileOrder):
 			frappe.throw(_("Design Items cannot be empty."))
 
 		for d in self.items:
-			if d.design_image and not d.design_width or not d.design_height:
+			if (d.design_image and not d.design_width) or not d.design_height:
 				frappe.throw(_("Row #{0}: Image Dimensions cannot be empty").format(d.idx))
 
 			if flt(d.qty) <= 0:
@@ -368,7 +372,7 @@ class PrintOrder(TextileOrder):
 
 			if d.design_width > self.fabric_width:
 				frappe.msgprint(_("Row #{0}: Design Width {1} is greater than Fabric Width {2}").format(
-					d.idx, d.design_width, self.fabric_width), indicator='orange')
+					d.idx, d.design_width, self.fabric_width), indicator="orange")
 
 	def calculate_totals(self):
 		self.total_print_length = 0
@@ -386,14 +390,14 @@ class PrintOrder(TextileOrder):
 			if not d.manual_panel_length:
 				d.panel_length_inch = flt(d.design_height) + flt(d.design_gap)
 
-			d.panel_length_meter = d.panel_length_inch * conversion_factors['inch_to_meter']
-			d.panel_length_yard = d.panel_length_meter / conversion_factors['yard_to_meter']
+			d.panel_length_meter = d.panel_length_inch * conversion_factors["inch_to_meter"]
+			d.panel_length_yard = d.panel_length_meter / conversion_factors["yard_to_meter"]
 
 			if d.uom != "Panel":
 				d.length_uom = d.uom
 
 			waste = d.per_wastage / 100
-			uom_to_convert = d.length_uom + '_to_' + d.stock_uom
+			uom_to_convert = d.length_uom + "_to_" + d.stock_uom
 			conversion_factor = conversion_factors[uom_to_convert.lower()] or 1
 
 			if d.uom != "Panel":
@@ -520,9 +524,9 @@ class PrintOrder(TextileOrder):
 
 		if wo_list:
 			wo_message = _("Work Orders created: {0}").format(
-				", ".join([frappe.utils.get_link_to_form('Work Order', wo) for wo in wo_list])
+				", ".join([frappe.utils.get_link_to_form("Work Order", wo) for wo in wo_list]),
 			)
-			frappe.msgprint(wo_message, indicator='green')
+			frappe.msgprint(wo_message, indicator="green")
 
 	def create_work_orders_against_print_order(self,
 		publish_progress=True,
@@ -581,9 +585,9 @@ class PrintOrder(TextileOrder):
 		ignore_version=True,
 		ignore_feed=True,
 	):
-		sales_orders = frappe.get_all("Sales Order Item", 'distinct parent as sales_order', {
-			'print_order': self.name,
-			'docstatus': 1
+		sales_orders = frappe.get_all("Sales Order Item", "distinct parent as sales_order", {
+			"print_order": self.name,
+			"docstatus": 1,
 		}, pluck="sales_order")
 
 		if not sales_orders:
@@ -591,7 +595,7 @@ class PrintOrder(TextileOrder):
 
 		wo_items = []
 		for so in sales_orders:
-			so_doc = frappe.get_doc('Sales Order', so)
+			so_doc = frappe.get_doc("Sales Order", so)
 			wo_items += so_doc.get_work_order_items(item_condition=lambda d: d.print_order == self.name)
 
 		wo_docs = []
@@ -624,13 +628,13 @@ class PrintOrder(TextileOrder):
 			d.ordered_qty = flt(data.ordered_qty_map.get(d.name))
 			if update:
 				d.db_set({
-					'ordered_qty': d.ordered_qty
+					"ordered_qty": d.ordered_qty,
 				}, update_modified=update_modified)
 
-		self.per_ordered = flt(self.calculate_status_percentage('ordered_qty', 'stock_print_length', self.items))
+		self.per_ordered = flt(self.calculate_status_percentage("ordered_qty", "stock_print_length", self.items))
 		if update:
 			self.db_set({
-				'per_ordered': self.per_ordered
+				"per_ordered": self.per_ordered,
 			}, update_modified=update_modified)
 
 	def get_ordered_status_data(self):
@@ -654,7 +658,7 @@ class PrintOrder(TextileOrder):
 		return out
 
 	def validate_ordered_qty(self, from_doctype=None, row_names=None):
-		self.validate_completed_qty('ordered_qty', 'stock_print_length', self.items,
+		self.validate_completed_qty("ordered_qty", "stock_print_length", self.items,
 			from_doctype=from_doctype, row_names=row_names)
 
 	def set_fabric_transfer_status(self, update=False, update_modified=True):
@@ -670,8 +674,8 @@ class PrintOrder(TextileOrder):
 
 		if update:
 			self.db_set({
-				'fabric_transfer_qty': self.fabric_transfer_qty,
-				'fabric_transfer_status': self.fabric_transfer_status,
+				"fabric_transfer_qty": self.fabric_transfer_qty,
+				"fabric_transfer_status": self.fabric_transfer_status,
 			}, update_modified=update_modified)
 
 	def get_fabric_transfer_qty(self):
@@ -709,21 +713,21 @@ class PrintOrder(TextileOrder):
 
 			if update:
 				d.db_set({
-					'work_order_qty': d.work_order_qty,
-					'produced_qty': d.produced_qty,
-					'packed_qty': d.packed_qty,
-					'rejected_qty': d.rejected_qty,
-					'shrinked_qty': d.shrinked_qty,
+					"work_order_qty": d.work_order_qty,
+					"produced_qty": d.produced_qty,
+					"packed_qty": d.packed_qty,
+					"rejected_qty": d.rejected_qty,
+					"shrinked_qty": d.shrinked_qty,
 				}, update_modified=update_modified)
 
-		self.per_work_ordered = flt(self.calculate_status_percentage('work_order_qty', 'stock_print_length', self.items))
-		self.per_produced = flt(self.calculate_status_percentage('produced_qty', 'stock_print_length', self.items))
-		self.per_packed = flt(self.calculate_status_percentage('packed_qty', 'stock_print_length', self.items))
-		self.per_rejected = flt(self.calculate_status_percentage('rejected_qty', 'stock_print_length', self.items))
-		self.per_shrinked = flt(self.calculate_status_percentage('shrinked_qty', 'stock_print_length', self.items))
+		self.per_work_ordered = flt(self.calculate_status_percentage("work_order_qty", "stock_print_length", self.items))
+		self.per_produced = flt(self.calculate_status_percentage("produced_qty", "stock_print_length", self.items))
+		self.per_packed = flt(self.calculate_status_percentage("packed_qty", "stock_print_length", self.items))
+		self.per_rejected = flt(self.calculate_status_percentage("rejected_qty", "stock_print_length", self.items))
+		self.per_shrinked = flt(self.calculate_status_percentage("shrinked_qty", "stock_print_length", self.items))
 
 		production_within_allowance = self.per_work_ordered >= 100 and self.per_produced > 0 and not data.has_work_order_to_produce
-		self.production_status = self.get_completion_status('per_produced', 'Produce',
+		self.production_status = self.get_completion_status("per_produced", "Produce",
 			not_applicable=self.status == "Closed" or not self.per_work_ordered,
 			within_allowance=production_within_allowance)
 
@@ -736,20 +740,20 @@ class PrintOrder(TextileOrder):
 			and not data.has_work_order_to_pack
 			and not has_unpacked
 		)
-		self.packing_status = self.get_completion_status('per_packed', 'Pack',
+		self.packing_status = self.get_completion_status("per_packed", "Pack",
 			not_applicable=self.is_internal_customer or self.status == "Closed" or not self.packing_slip_required or not self.per_produced,
 			within_allowance=packing_within_allowance)
 
 		if update:
 			self.db_set({
-				'per_work_ordered': self.per_work_ordered,
-				'per_produced': self.per_produced,
-				'per_packed': self.per_packed,
-				'per_rejected': self.per_rejected,
-				'per_shrinked': self.per_shrinked,
+				"per_work_ordered": self.per_work_ordered,
+				"per_produced": self.per_produced,
+				"per_packed": self.per_packed,
+				"per_rejected": self.per_rejected,
+				"per_shrinked": self.per_shrinked,
 
-				'production_status': self.production_status,
-				'packing_status': self.packing_status,
+				"production_status": self.production_status,
+				"packing_status": self.packing_status,
 			}, update_modified=update_modified)
 
 	def get_production_packing_data(self):
@@ -797,11 +801,11 @@ class PrintOrder(TextileOrder):
 		return out
 
 	def validate_work_order_qty(self, from_doctype=None, row_names=None):
-		self.validate_completed_qty('work_order_qty', 'stock_print_length', self.items,
+		self.validate_completed_qty("work_order_qty", "stock_print_length", self.items,
 			from_doctype=from_doctype, row_names=row_names, allowance_type="production")
 
 	def validate_packed_qty(self, from_doctype=None, row_names=None):
-		self.validate_completed_qty('packed_qty', 'stock_fabric_length', self.items,
+		self.validate_completed_qty("packed_qty", "stock_fabric_length", self.items,
 			from_doctype=from_doctype, row_names=row_names, allowance_type=None)
 
 	def set_delivery_status(self, update=False, update_modified=True):
@@ -811,20 +815,20 @@ class PrintOrder(TextileOrder):
 			d.delivered_qty = flt(data.delivered_qty_map.get(d.name))
 			if update:
 				d.db_set({
-					'delivered_qty': d.delivered_qty
+					"delivered_qty": d.delivered_qty,
 				}, update_modified=update_modified)
 
-		self.per_delivered = flt(self.calculate_status_percentage('delivered_qty', 'stock_print_length', self.items))
+		self.per_delivered = flt(self.calculate_status_percentage("delivered_qty", "stock_print_length", self.items))
 		within_allowance = self.per_ordered >= 100 and self.per_delivered > 0 and not data.has_incomplete_delivery
 
-		self.delivery_status = self.get_completion_status('per_delivered', 'Deliver',
+		self.delivery_status = self.get_completion_status("per_delivered", "Deliver",
 			not_applicable=self.is_internal_customer or self.status == "Closed" or (not self.per_ordered and not self.per_work_ordered),
 			within_allowance=within_allowance)
 
 		if update:
 			self.db_set({
-				'per_delivered': self.per_delivered,
-				'delivery_status': self.delivery_status,
+				"per_delivered": self.per_delivered,
+				"delivery_status": self.delivery_status,
 			}, update_modified=update_modified)
 
 	def get_delivered_status_data(self):
@@ -855,7 +859,7 @@ class PrintOrder(TextileOrder):
 		return out
 
 	def validate_delivered_qty(self, from_doctype=None, row_names=None):
-		self.validate_completed_qty('delivered_qty', 'stock_fabric_length', self.items,
+		self.validate_completed_qty("delivered_qty", "stock_fabric_length", self.items,
 			from_doctype=from_doctype, row_names=row_names, allowance_type=None)
 
 	def _background_start_print_order(self, fabric_transfer_qty, publish_progress=True):
@@ -887,7 +891,7 @@ class PrintOrder(TextileOrder):
 			fabric_transfer_msg = _("Fabric Transferred to Work in Progress Warehouse ({0} {1}): {2}").format(
 				stock_entry_row.get_formatted("qty"),
 				stock_entry_row.uom,
-				frappe.utils.get_link_to_form("Stock Entry", stock_entry.name)
+				frappe.utils.get_link_to_form("Stock Entry", stock_entry.name),
 			)
 			frappe.msgprint(fabric_transfer_msg)
 
@@ -907,7 +911,7 @@ class PrintOrder(TextileOrder):
 			sales_order.submit()
 
 			sales_order_msg = _("Sales Order created: {0}").format(
-				frappe.utils.get_link_to_form("Sales Order", sales_order.name)
+				frappe.utils.get_link_to_form("Sales Order", sales_order.name),
 			)
 			frappe.msgprint(sales_order_msg)
 
@@ -946,7 +950,7 @@ class PrintOrder(TextileOrder):
 
 				d.db_set({
 					"item_code": item_doc.name,
-					"item_name": item_doc.item_name
+					"item_name": item_doc.item_name,
 				})
 
 			if not d.design_bom:
@@ -970,9 +974,9 @@ class PrintOrder(TextileOrder):
 
 	def make_design_item(self, design_item_row):
 		if not design_item_row:
-			frappe.throw(_('Print Order Row is mandatory.'))
+			frappe.throw(_("Print Order Row is mandatory."))
 		if not self.fabric_item:
-			frappe.throw(_('Fabric Item is mandatory.'))
+			frappe.throw(_("Fabric Item is mandatory."))
 
 		default_item_group = frappe.db.get_single_value("Fabric Printing Settings",
 			"default_item_group_for_printed_design_item")
@@ -1007,18 +1011,18 @@ class PrintOrder(TextileOrder):
 			"from_uom": "Panel",
 			"from_qty": 1,
 			"to_uom": "Meter",
-			"to_qty": design_item_row.panel_length_meter
+			"to_qty": design_item_row.panel_length_meter,
 		})
 
 		return item_doc
 
 	def make_design_bom(self, design_item_row):
 		if not design_item_row.item_code:
-			frappe.throw(_('Design Item is mandatory.'))
+			frappe.throw(_("Design Item is mandatory."))
 		if not self.fabric_item:
-			frappe.throw(_('Fabric Item is mandatory.'))
+			frappe.throw(_("Fabric Item is mandatory."))
 		if not self.process_item:
-			frappe.throw(_('Process Item is mandatory.'))
+			frappe.throw(_("Process Item is mandatory."))
 
 		bom_doc = frappe.new_doc("BOM")
 		bom_doc.update({
@@ -1067,19 +1071,19 @@ def validate_uom_and_qty_type(doc):
 	fn_map = frappe._dict()
 
 	if doc.doctype == "Print Order":
-		fn_map.uom_fn = 'default_uom'
-		fn_map.length_uom_fn = 'default_length_uom'
-		fn_map.qty_type_fn = 'default_qty_type'
+		fn_map.uom_fn = "default_uom"
+		fn_map.length_uom_fn = "default_length_uom"
+		fn_map.qty_type_fn = "default_qty_type"
 
 	elif doc.doctype == "Print Order Item":
-		fn_map.uom_fn = 'uom'
-		fn_map.length_uom_fn = 'length_uom'
-		fn_map.qty_type_fn = 'qty_type'
+		fn_map.uom_fn = "uom"
+		fn_map.length_uom_fn = "length_uom"
+		fn_map.qty_type_fn = "qty_type"
 
 	else:
-		fn_map.uom_fn = 'default_printing_uom'
-		fn_map.length_uom_fn = 'default_printing_length_uom'
-		fn_map.qty_type_fn = 'default_printing_qty_type'
+		fn_map.uom_fn = "default_printing_uom"
+		fn_map.length_uom_fn = "default_printing_length_uom"
+		fn_map.qty_type_fn = "default_printing_qty_type"
 
 	if doc.get(fn_map.uom_fn) == "Panel":
 		doc.set(fn_map.qty_type_fn, "Print Qty")
@@ -1092,7 +1096,7 @@ def validate_transaction_against_print_order(doc):
 		if not order_map.get(name):
 			order_map[name] = frappe.db.get_value("Print Order", name, [
 				"name", "docstatus", "status", "company", "customer", "customer_name",
-				"fg_warehouse", "is_internal_customer"
+				"fg_warehouse", "is_internal_customer",
 			], as_dict=1)
 
 		return order_map[name]
@@ -1123,18 +1127,18 @@ def validate_transaction_against_print_order(doc):
 
 		if order_details.docstatus == 0:
 			frappe.throw(_("Row #{0}: {1} is in draft").format(
-				d.idx, frappe.get_desk_link("Print Order", order_details.name)
+				d.idx, frappe.get_desk_link("Print Order", order_details.name),
 			))
 		if order_details.docstatus == 2:
 			frappe.throw(_("Row #{0}: {1} is cancelled").format(
-				d.idx, frappe.get_desk_link("Print Order", order_details.name)
+				d.idx, frappe.get_desk_link("Print Order", order_details.name),
 			))
 
 		if order_details.status == "Closed" and not doc.get("is_return") and doc.doctype != "Sales Invoice":
 			frappe.throw(_("Row #{0}: {1} is {2}").format(
 				d.idx,
 				frappe.get_desk_link("Print Order", order_details.name),
-				frappe.bold(order_details.status)
+				frappe.bold(order_details.status),
 			))
 
 		if order_details.is_internal_customer:
@@ -1142,28 +1146,28 @@ def validate_transaction_against_print_order(doc):
 				d.idx,
 				doc.doctype,
 				frappe.get_desk_link("Print Order", order_details.name),
-				frappe.bold(order_details.customer_name or order_details.customer)
+				frappe.bold(order_details.customer_name or order_details.customer),
 			))
 
 		if doc.company != order_details.company:
 			frappe.throw(_("Row #{0}: Company does not match with {1}. Company must be {2}").format(
 				d.idx,
 				frappe.get_desk_link("Print Order", order_details.name),
-				order_details.company
+				order_details.company,
 			))
 
 		if doc.customer != order_details.customer:
 			frappe.throw(_("Row #{0}: Customer does not match with {1}. Customer must be {2}").format(
 				d.idx,
 				frappe.get_desk_link("Print Order", order_details.name),
-				order_details.customer_name or order_details.customer
+				order_details.customer_name or order_details.customer,
 			))
 
 		if doc.doctype == "Sales Order" and d.warehouse != order_details.fg_warehouse:
 			frappe.throw(_("Row #{0}: Warehouse does not match with {1}. Warehouse must be {2}").format(
 				d.idx,
 				frappe.get_desk_link("Print Order", order_details.name),
-				order_details.warehouse
+				order_details.warehouse,
 			))
 
 		if d.get("print_order_item"):
@@ -1173,14 +1177,14 @@ def validate_transaction_against_print_order(doc):
 				frappe.throw(_("Row #{0}: Item Code does not match with {1}. Item Code must be {2}").format(
 					d.idx,
 					frappe.get_desk_link("Print Order", order_details.name),
-					line_details.item_code
+					line_details.item_code,
 				))
 
 			if d.uom != line_details.length_uom:
 				frappe.throw(_("Row #{0}: UOM does not match with {1}. UOM must be {2}").format(
 					d.idx,
 					frappe.get_desk_link("Print Order", order_details.name),
-					line_details.length_uom
+					line_details.length_uom,
 				))
 
 
@@ -1229,9 +1233,9 @@ def close_or_unclose_print_orders(names, status):
 def start_print_order(print_order, fabric_transfer_qty=None):
 	from erpnext.stock.stock_ledger import get_allow_negative_stock
 
-	frappe.has_permission('Print Order', 'write', throw=True)
+	frappe.has_permission("Print Order", "write", throw=True)
 
-	doc = frappe.get_doc('Print Order', print_order, for_update=True)
+	doc = frappe.get_doc("Print Order", print_order, for_update=True)
 
 	if doc.docstatus != 1:
 		frappe.throw(_("Print Order {0} is not submitted").format(doc.name))
@@ -1245,7 +1249,7 @@ def start_print_order(print_order, fabric_transfer_qty=None):
 		doc.set_fabric_stock_qty()
 		if fabric_transfer_qty > 0 and fabric_transfer_qty > doc.fabric_stock_qty and not get_allow_negative_stock():
 			frappe.throw(_("Not enough Ready Fabric Item {0} in Fabric Warehouse ({1} Meter in stock)").format(
-				frappe.utils.get_link_to_form("Item", doc.fabric_item), doc.get_formatted("fabric_stock_qty")
+				frappe.utils.get_link_to_form("Item", doc.fabric_item), doc.get_formatted("fabric_stock_qty"),
 			))
 
 	if len(doc.items) > 5:
@@ -1258,7 +1262,7 @@ def start_print_order(print_order, fabric_transfer_qty=None):
 @frappe.whitelist()
 def create_design_items_and_boms(print_order):
 	if isinstance(print_order, str):
-		doc = frappe.get_doc('Print Order', print_order)
+		doc = frappe.get_doc("Print Order", print_order)
 	else:
 		doc = print_order
 
@@ -1294,7 +1298,7 @@ def _make_sales_order(source_name, target_doc=None, ignore_permissions=False):
 		if not source.item_code:
 			return False
 
-		if source.name in [d.print_order_item for d in target_parent.get('items') if d.print_order_item]:
+		if source.name in [d.print_order_item for d in target_parent.get("items") if d.print_order_item]:
 			return False
 
 		return abs(source.ordered_qty) < abs(source.print_length)
@@ -1311,7 +1315,7 @@ def _make_sales_order(source_name, target_doc=None, ignore_permissions=False):
 			},
 			"validation": {
 				"docstatus": ["=", 1],
-			}
+			},
 		},
 		"Print Order Item": {
 			"doctype": "Sales Order Item",
@@ -1328,7 +1332,7 @@ def _make_sales_order(source_name, target_doc=None, ignore_permissions=False):
 			},
 			"postprocess": update_item,
 			"condition": item_condition,
-		}
+		},
 	}, target_doc, set_missing_values, ignore_permissions=ignore_permissions)
 
 	return doc
@@ -1344,7 +1348,7 @@ def create_work_orders(print_order, publish_progress=True):
 @frappe.whitelist()
 def make_fabric_transfer_entry(print_order, fabric_transfer_qty=None, for_submit=False):
 	if isinstance(print_order, str):
-		doc = frappe.get_doc('Print Order', print_order)
+		doc = frappe.get_doc("Print Order", print_order)
 	else:
 		doc = print_order
 
@@ -1384,7 +1388,7 @@ def make_fabric_transfer_entry(print_order, fabric_transfer_qty=None, for_submit
 @frappe.whitelist()
 def make_fabric_reconciliation_entry(print_order, purpose, for_submit=False):
 	if isinstance(print_order, str):
-		doc = frappe.get_doc('Print Order', print_order)
+		doc = frappe.get_doc("Print Order", print_order)
 	else:
 		doc = print_order
 
@@ -1405,16 +1409,16 @@ def make_fabric_reconciliation_entry(print_order, purpose, for_submit=False):
 
 	if purpose == "Material Transfer":
 		stock_entry.to_warehouse = get_default_rejected_warehouse(None, {
-			"textile_item_type": "Printed Design", "company": doc.company
+			"textile_item_type": "Printed Design", "company": doc.company,
 		})
 
 	for d in doc.items:
 		work_orders = frappe.get_all("Work Order", filters={
-			"print_order_item": d.name, "docstatus": 1
+			"print_order_item": d.name, "docstatus": 1,
 		}, fields=[
 			"name", "production_item",
 			"completed_qty", "packed_qty", "rejected_qty", "reconciled_qty",
-			"produce_fg_in_wip_warehouse", "wip_warehouse", "fg_warehouse"
+			"produce_fg_in_wip_warehouse", "wip_warehouse", "fg_warehouse",
 		])
 
 		for wo in work_orders:
@@ -1429,7 +1433,7 @@ def make_fabric_reconciliation_entry(print_order, purpose, for_submit=False):
 
 			row.s_warehouse = wo.wip_warehouse if wo.produce_fg_in_wip_warehouse else wo.fg_warehouse
 			row.t_warehouse = get_default_rejected_warehouse(wo.production_item, {
-				"textile_item_type": "Printed Design", "company": doc.company
+				"textile_item_type": "Printed Design", "company": doc.company,
 			}) or stock_entry.to_warehouse if purpose == "Material Transfer" else None
 
 			row.qty = unpacked_qty
@@ -1508,7 +1512,7 @@ def make_delivery_note(source_name, target_doc=None):
 		WHERE s.docstatus = 1 AND s.status NOT IN ('Closed', 'On Hold')
 			AND s.per_delivered < 100 AND i.skip_delivery_note = 0
 			AND s.company = %(company)s AND i.print_order = %(print_order)s
-	""", {"print_order": doc.name, "company": doc.company},  as_dict=1)
+	""", {"print_order": doc.name, "company": doc.company}, as_dict=1)
 
 	frappe.flags.selected_children = None
 
@@ -1550,7 +1554,7 @@ def make_sales_invoice(source_name, target_doc=None):
 
 @frappe.whitelist()
 def make_customer_fabric_stock_entry(source_name, target_doc=None):
-	po_doc = frappe.get_doc('Print Order', source_name)
+	po_doc = frappe.get_doc("Print Order", source_name)
 
 	if po_doc.docstatus != 1:
 		frappe.throw(_("Print Order {0} is not submitted").format(po_doc.name))
@@ -1587,7 +1591,7 @@ def get_image_details(
 	file_name = file_doc.get("original_file_name") or file_doc.file_name
 
 	out = frappe._dict()
-	out.design_name = ".".join(file_name.split('.')[:-1]) or file_name
+	out.design_name = ".".join(file_name.split(".")[:-1]) or file_name
 
 	file_full_path = file_doc.get_full_path()
 	try:
@@ -1771,7 +1775,7 @@ def _get_print_orders_to_be_delivered(doctype="Print Order", txt="", searchfield
 		filters=None, as_dict=True, ignore_permissions=False):
 
 	fields = get_fields("Print Order",
-		['transaction_date', 'customer', 'customer_name', 'fabric_item', 'fabric_item_name'])
+		["transaction_date", "customer", "customer_name", "fabric_item", "fabric_item_name"])
 	select_fields = ", ".join(["`tabPrint Order`.{0}".format(f) for f in fields])
 	limit = "limit {0}, {1}".format(start, page_len) if page_len else ""
 
@@ -1810,7 +1814,7 @@ def get_print_orders_to_be_billed(doctype, txt, searchfield, start, page_len, fi
 def _get_print_orders_to_be_billed(doctype="Print Order", txt="", searchfield="name", start=0, page_len=0,
 		filters=None, as_dict=True, ignore_permissions=False):
 	fields = get_fields("Print Order",
-		['transaction_date', 'customer', 'customer_name', 'fabric_item', 'fabric_item_name'])
+		["transaction_date", "customer", "customer_name", "fabric_item", "fabric_item_name"])
 	select_fields = ", ".join(["`tabPrint Order`.{0}".format(f) for f in fields])
 	limit = "limit {0}, {1}".format(start, page_len) if page_len else ""
 

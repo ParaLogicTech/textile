@@ -1,9 +1,9 @@
 frappe.provide("textile");
 
 textile.PrintListView = class PrintListView extends frappe.views.ListView {
-	page_title = __("Print Work Order")
+	page_title = __("Print Work Order");
 	hide_row_button = true;
-	image_fieldname = "image"
+	image_fieldname = "image";
 
 	set_breadcrumbs() {
 		frappe.breadcrumbs.add("Fabric Printing", this.doctype);
@@ -28,16 +28,16 @@ textile.PrintListView = class PrintListView extends frappe.views.ListView {
 		super.setup_sort_selector();
 		if (this.sort_selector) {
 			this.sort_selector.get_sql_string = function() {
-				var sql = '`tab' + this.doctype + '`.`' + this.sort_by + '` ' +  this.sort_order
+				var sql = "`tab" + this.doctype + "`.`" + this.sort_by + "` " +  this.sort_order;
 
-				if (this.sort_by !== 'print_order') {
-					sql += ', `tab' + this.doctype + '`.`print_order` ' +  this.sort_order
+				if (this.sort_by !== "print_order") {
+					sql += ", `tab" + this.doctype + "`.`print_order` " +  this.sort_order;
 				}
 
-				sql += ', `tab' + this.doctype + '`.`order_line_no` asc'
+				sql += ", `tab" + this.doctype + "`.`order_line_no` asc";
 
 				return sql;
-			}
+			};
 		}
 	}
 
@@ -171,6 +171,6 @@ textile.PrintListView = class PrintListView extends frappe.views.ListView {
 
 	get_formatted(fieldname, doc) {
 		let df = frappe.meta.get_docfield(this.doctype, fieldname);
-		return frappe.format(doc[fieldname], df, {'no_newlines': 1, 'inline': true}, doc);
+		return frappe.format(doc[fieldname], df, {"no_newlines": 1, "inline": true}, doc);
 	}
-}
+};

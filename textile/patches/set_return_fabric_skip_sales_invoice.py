@@ -18,7 +18,7 @@ def execute():
 	""")
 
 	for i, name in enumerate(dns):
-		print(f"{i+1} / {len(dns)}: {name}")
+		print(f"{i + 1} / {len(dns)}: {name}")
 		doc = frappe.get_doc("Delivery Note", name)
 		doc.set_skip_sales_invoice_for_delivery_note(update=True, update_modified=False)
 		doc.set_billing_status(update=True, update_modified=False)

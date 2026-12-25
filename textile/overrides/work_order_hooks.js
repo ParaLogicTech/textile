@@ -1,7 +1,7 @@
 frappe.provide("textile");
 
 frappe.ui.form.on("Work Order", {
-	refresh: function (frm) {
+	refresh: function(frm) {
 		if (frm.doc.pretreatment_order) {
 			frm.trigger("set_fabric_pretreatment_breadcrumbs");
 		} else if (frm.doc.print_order) {
@@ -9,14 +9,14 @@ frappe.ui.form.on("Work Order", {
 		}
 	},
 
-	set_fabric_pretreatment_breadcrumbs: function () {
+	set_fabric_pretreatment_breadcrumbs: function() {
 		frappe.breadcrumbs.clear();
 		frappe.breadcrumbs.set_workspace_breadcrumb({"workspace": "Fabric Pretreatment"});
-		frappe.breadcrumbs.set_list_breadcrumb({"doctype": "Work Order"})
+		frappe.breadcrumbs.set_list_breadcrumb({"doctype": "Work Order"});
 		frappe.breadcrumbs.set_form_breadcrumb({"doctype": "Work Order"}, "form");
 	},
 
-	set_fabric_printing_breadcrumbs: function () {
+	set_fabric_printing_breadcrumbs: function() {
 		frappe.breadcrumbs.clear();
 		frappe.breadcrumbs.set_workspace_breadcrumb({"workspace": "Fabric Printing"});
 		frappe.breadcrumbs.set_custom_breadcrumbs({"label": "Print Work Order", "route": "/app/print-work-order"});
@@ -24,13 +24,13 @@ frappe.ui.form.on("Work Order", {
 	},
 });
 
-textile.add_print_order_fields_in_work_order_prompt = function (doc, fields, purpose) {
+textile.add_print_order_fields_in_work_order_prompt = function(doc, fields, purpose) {
 	if (purpose != "Manufacture" || !doc.print_order) {
 		return;
 	}
 
 	let qty_index = fields.findIndex(d => d.fieldname == "qty");
-	fields.splice(qty_index+1, 0, {
+	fields.splice(qty_index + 1, 0, {
 		label: __("Printer"),
 		fieldname: "fabric_printer",
 		fieldtype: "Link",
@@ -41,9 +41,9 @@ textile.add_print_order_fields_in_work_order_prompt = function (doc, fields, pur
 			return {
 				filters: {
 					process_item: doc.process_item || undefined,
-				}
-			}
-		}
+				},
+			};
+		},
 	});
 
 	let work_order_index = fields.findIndex(d => d.fieldname == "work_order");
@@ -63,9 +63,9 @@ textile.add_print_order_fields_in_work_order_prompt = function (doc, fields, pur
 		read_only: 1,
 		default: doc.process_item_name,
 	});
-}
+};
 
-textile.add_pretreatment_order_fields_in_work_order_prompt = function (doc, fields, purpose) {
+textile.add_pretreatment_order_fields_in_work_order_prompt = function(doc, fields, purpose) {
 	if (!doc.pretreatment_order) {
 		return;
 	}
@@ -79,9 +79,9 @@ textile.add_pretreatment_order_fields_in_work_order_prompt = function (doc, fiel
 		read_only: 1,
 		default: doc.pretreatment_order,
 	});
-}
+};
 
-textile.add_print_order_fields_in_finish_work_order_prompt = function (doc, fields) {
+textile.add_print_order_fields_in_finish_work_order_prompt = function(doc, fields) {
 	if (doc && doc.work_orders && !doc.work_orders.every(d => d.print_order)) {
 		return;
 	}
@@ -107,9 +107,9 @@ textile.add_print_order_fields_in_finish_work_order_prompt = function (doc, fiel
 				return {
 					filters: {
 						process_item: process_item[0] || undefined,
-					}
-				}
-			}
+					},
+				};
+			},
 		},
 		{
 			fieldname: "cb_1",
@@ -124,8 +124,8 @@ textile.add_print_order_fields_in_finish_work_order_prompt = function (doc, fiel
 		{
 			fieldname: "sb_1",
 			fieldtype: "Section Break",
-		}
-	]
+		},
+	];
 
 	fields.unshift(...additional_fields);
 
@@ -134,7 +134,7 @@ textile.add_print_order_fields_in_finish_work_order_prompt = function (doc, fiel
 	let work_order_idx = work_orders_table.fields.findIndex(d => d.fieldname == "work_order");
 	let work_order_df = work_orders_table.fields.find(d => d.fieldname == "work_order");
 
-	work_orders_table.fields.splice(work_order_idx+1, 0, {
+	work_orders_table.fields.splice(work_order_idx + 1, 0, {
 		label: __("Print Order"),
 		fieldname: "print_order",
 		fieldtype: "Link",
@@ -146,7 +146,7 @@ textile.add_print_order_fields_in_finish_work_order_prompt = function (doc, fiel
 	});
 
 	work_order_df.in_list_view = 0;
-}
+};
 
 erpnext.manufacturing.stock_entry_qty_prompt_hooks.push(textile.add_print_order_fields_in_work_order_prompt);
 erpnext.manufacturing.stock_entry_qty_prompt_hooks.push(textile.add_pretreatment_order_fields_in_work_order_prompt);

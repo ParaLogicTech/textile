@@ -1,8 +1,8 @@
 import frappe
-from frappe import _
-from frappe.utils import flt
 from erpnext.stock.doctype.stock_entry.stock_entry import StockEntry
 from erpnext.stock.get_item_details import get_conversion_factor
+from frappe import _
+from frappe.utils import flt
 
 
 class StockEntryDP(StockEntry):
@@ -108,7 +108,7 @@ class StockEntryDP(StockEntry):
 		if coating_order_doc.docstatus != 1:
 			frappe.throw(_("Coating Order {0} must be submitted").format(self.coating_order))
 
-		if coating_order_doc.status == 'Stopped':
+		if coating_order_doc.status == "Stopped":
 			frappe.throw(_("Transaction not allowed against stopped Coating Order {0}").format(self.coating_order))
 
 		coating_order_doc.set_coating_status(update=True)
@@ -142,7 +142,7 @@ class StockEntryDP(StockEntry):
 
 		if printer_processes and work_order_process not in printer_processes:
 			frappe.throw(_("Fabric Printer {0} is not allowed to manufacture using Process {1} in {2}").format(
-				self.fabric_printer, work_order_process, frappe.get_desk_link("Work Order", self.work_order)
+				self.fabric_printer, work_order_process, frappe.get_desk_link("Work Order", self.work_order),
 			))
 
 	def get_bom_raw_materials(self, qty, process_loss_qty=0):
@@ -167,12 +167,12 @@ class StockEntryDP(StockEntry):
 			# Add fabric item
 			items_dict = {
 				coating_order_doc.fabric_item: frappe._dict({
-					'item_code': coating_order_doc.fabric_item,
-					'from_warehouse': coating_order_doc.fabric_warehouse,
-					'uom': coating_order_doc.stock_uom,
-					'qty': qty,
-					'batch_no': coating_order_doc.batch_no,
-				}), **items_dict
+					"item_code": coating_order_doc.fabric_item,
+					"from_warehouse": coating_order_doc.fabric_warehouse,
+					"uom": coating_order_doc.stock_uom,
+					"qty": qty,
+					"batch_no": coating_order_doc.batch_no,
+				}), **items_dict,
 			}
 
 		else:
@@ -183,7 +183,7 @@ class StockEntryDP(StockEntry):
 	def add_finished_goods_items_from_bom(self):
 		if self.coating_order:
 			fabric_details = frappe.db.get_value("Coating Order", self.coating_order, [
-				"fabric_item", "fg_warehouse", "batch_no"
+				"fabric_item", "fg_warehouse", "batch_no",
 			], as_dict=1)
 			item = frappe.get_cached_doc("Item", fabric_details.fabric_item)
 
@@ -195,7 +195,7 @@ class StockEntryDP(StockEntry):
 					"description": item.description,
 					"stock_uom": item.stock_uom,
 					"batch_no": fabric_details.batch_no,
-				}
+				},
 			})
 		else:
 			super().add_finished_goods_items_from_bom()

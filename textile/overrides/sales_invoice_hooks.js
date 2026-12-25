@@ -1,43 +1,43 @@
 frappe.provide("textile");
 
 frappe.ui.form.on("Sales Invoice", {
-	setup: function (frm) {
+	setup: function(frm) {
 		if (frm.fields_dict.printed_fabrics?.grid) {
 			frm.fields_dict.printed_fabrics.grid.cannot_add_rows = 1;
 		}
 	},
 
-	refresh: function (frm) {
-		frm.add_custom_button(__('Check Printing Rate'), () => textile.show_print_pricing_dialog(frm.doc.customer, frm.doc.customer_name),
+	refresh: function(frm) {
+		frm.add_custom_button(__("Check Printing Rate"), () => textile.show_print_pricing_dialog(frm.doc.customer, frm.doc.customer_name),
 			__("Prices"));
-		frm.add_custom_button(__('Check Pretreatment Rate'), () => textile.show_pretreatment_pricing_dialog(frm.doc.customer, frm.doc.customer_name),
+		frm.add_custom_button(__("Check Pretreatment Rate"), () => textile.show_pretreatment_pricing_dialog(frm.doc.customer, frm.doc.customer_name),
 			__("Prices"));
 
 		if (frappe.model.can_read("Print Order") || frappe.model.can_select("Print Order")) {
-			frm.add_custom_button(__('Print Order'), function () {
+			frm.add_custom_button(__("Print Order"), function() {
 				textile.get_items_from_print_order(
 					frm,
 					"textile.fabric_printing.doctype.print_order.print_order.make_sales_invoice",
 					null,
-					"textile.fabric_printing.doctype.print_order.print_order.get_print_orders_to_be_billed"
+					"textile.fabric_printing.doctype.print_order.print_order.get_print_orders_to_be_billed",
 				);
 			}, __("Get Items From"));
 		}
 
 		if (frappe.model.can_read("Pretreatment Order") || frappe.model.can_select("Pretreatment Order")) {
-			frm.add_custom_button(__('Pretreatment Order'), function () {
+			frm.add_custom_button(__("Pretreatment Order"), function() {
 				textile.get_items_from_pretreatment_order(
 					frm,
 					"textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.make_sales_invoice",
 					null,
-					"textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.get_pretreatment_orders_to_be_billed"
+					"textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.get_pretreatment_orders_to_be_billed",
 				);
 			}, __("Get Items From"));
 		}
 	},
 
-	onload: function (frm) {
-		$(frm.wrapper).on("grid-row-render", function (e, grid_row) {
+	onload: function(frm) {
+		$(frm.wrapper).on("grid-row-render", function(e, grid_row) {
 			frm.events.highlight_fabric_item_row(frm, grid_row);
 		});
 	},
@@ -90,7 +90,7 @@ frappe.ui.form.on("Printed Fabric Detail", {
 				(item_row.textile_item_type == "Printed Design" || item_row.is_return_fabric)
 				&& item_row.fabric_item == fabric_row.fabric_item
 				&& cint(item_row.is_return_fabric) == cint(fabric_row.is_return_fabric)
-			)
+			);
 		};
 
 		let fabric_item_rows = (frm.doc.items || []).filter(d => is_fabric_item_row(d));
@@ -132,7 +132,7 @@ frappe.ui.form.on("Printed Fabric Detail", {
 
 	before_printed_fabrics_remove: function(frm, cdt, cdn) {
 		let printed_fabric_row = frappe.get_doc(cdt, cdn);
-		let parent_field = frm.get_field('items');
+		let parent_field = frm.get_field("items");
 		if (!parent_field) {
 			return;
 		}
@@ -142,7 +142,7 @@ frappe.ui.form.on("Printed Fabric Detail", {
 				(d.textile_item_type == "Printed Design" || d.is_return_fabric)
 				&& d.fabric_item === printed_fabric_row.fabric_item
 				&& cint(d.is_return_fabric) == cint(printed_fabric_row.is_return_fabric)
-			)
+			);
 		});
 
 		for (let row of rows) {

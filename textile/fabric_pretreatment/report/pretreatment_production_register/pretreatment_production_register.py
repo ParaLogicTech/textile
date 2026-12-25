@@ -2,10 +2,10 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe import _
-from frappe.utils import cstr, flt
 from erpnext.manufacturing.report.production_register.production_register import ProductionRegister
 from erpnext.setup.doctype.uom_conversion_factor.uom_conversion_factor import get_uom_conv_factor
+from frappe import _
+from frappe.utils import cstr, flt
 
 
 def execute(filters=None):
@@ -79,7 +79,7 @@ class PretreatmentProductionRegister(ProductionRegister):
 		if self.filters.pretreatment_order:
 			if isinstance(self.filters.pretreatment_order, str):
 				self.filters.pretreatment_order = cstr(self.filters.pretreatment_order).strip()
-				self.filters.pretreatment_order = [d.strip() for d in self.filters.pretreatment_order.split(',') if d]
+				self.filters.pretreatment_order = [d.strip() for d in self.filters.pretreatment_order.split(",") if d]
 
 			conditions.append("wo.pretreatment_order in %(pretreatment_order)s")
 
@@ -127,106 +127,106 @@ class PretreatmentProductionRegister(ProductionRegister):
 				"label": _("Date/Time"),
 				"fieldname": "posting_dt",
 				"fieldtype": "Datetime",
-				"width": 90
+				"width": 90,
 			},
 			{
 				"label": _("Length (Meter)"),
 				"fieldname": "length",
 				"fieldtype": "Float",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Area (Sq. Mtr)"),
 				"fieldname": "area",
 				"fieldtype": "Float",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Weight (Kg)"),
 				"fieldname": "net_weight",
 				"fieldtype": "Float",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Operation"),
 				"fieldname": "operation",
 				"fieldtype": "Link",
 				"options": "Operation",
-				"width": 90
+				"width": 90,
 			},
 			{
 				"label": _("Workstation"),
 				"fieldname": "workstation",
 				"fieldtype": "Link",
 				"options": "Workstation",
-				"width": 90
+				"width": 90,
 			},
 			{
 				"label": _("Pretreatment Order"),
 				"fieldname": "pretreatment_order",
 				"fieldtype": "Link",
 				"options": "Pretreatment Order",
-				"width": 110
+				"width": 110,
 			},
 			{
 				"label": _("Work Order"),
 				"fieldname": "work_order",
 				"fieldtype": "Link",
 				"options": "Work Order",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Job Card"),
 				"fieldname": "job_card",
 				"fieldtype": "Link",
 				"options": "Job Card",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Stock Entry"),
 				"fieldname": "stock_entry",
 				"fieldtype": "Link",
 				"options": "Stock Entry",
-				"width": 120
+				"width": 120,
 			},
 			{
 				"label": _("Customer"),
 				"fieldname": "customer",
 				"fieldtype": "Link",
 				"options": "Customer",
-				"width": 80 if self.show_customer_name else 150
+				"width": 80 if self.show_customer_name else 150,
 			},
 			{
 				"label": _("Customer Name"),
 				"fieldname": "customer_name",
 				"fieldtype": "Data",
-				"width": 150
+				"width": 150,
 			},
 			{
 				"label": _("Greige Fabric"),
 				"fieldname": "greige_fabric",
 				"fieldtype": "Link",
 				"options": "Item",
-				"width": 100 if self.show_item_name else 150
+				"width": 100 if self.show_item_name else 150,
 			},
 			{
 				"label": _("Greige Fabric Name"),
 				"fieldname": "greige_fabric_name",
 				"fieldtype": "Data",
-				"width": 160
+				"width": 160,
 			},
 			{
 				"label": _("Ready Fabric"),
 				"fieldname": "ready_fabric",
 				"fieldtype": "Link",
 				"options": "Item",
-				"width": 100 if self.show_item_name else 150
+				"width": 100 if self.show_item_name else 150,
 			},
 			{
 				"label": _("Ready Fabric Name"),
 				"fieldname": "ready_fabric_name",
 				"fieldtype": "Data",
-				"width": 160
+				"width": 160,
 			},
 		]
 
@@ -243,7 +243,7 @@ class PretreatmentProductionRegister(ProductionRegister):
 				"fieldname": "reference",
 				"fieldtype": "Dynamic Link",
 				"options": "reference_type",
-				"width": 200
+				"width": 200,
 			})
 
 			if self.filters.based_on == "Operation Entry":
@@ -254,35 +254,35 @@ class PretreatmentProductionRegister(ProductionRegister):
 			if self.filters.totals_only:
 				# potential empty columns
 				exclude_columns = exclude_columns.union({
-					'posting_dt', 'pretreatment_order',
-					'work_order', 'stock_entry',
-					'job_card', 'workstation',
-					'customer', 'customer_name',
-					'greige_fabric', 'greige_fabric_name',
-					'ready_fabric', 'ready_fabric_name',
+					"posting_dt", "pretreatment_order",
+					"work_order", "stock_entry",
+					"job_card", "workstation",
+					"customer", "customer_name",
+					"greige_fabric", "greige_fabric_name",
+					"ready_fabric", "ready_fabric_name",
 				})
 
 				if "customer" in self.group_by:
-					exclude_columns.remove('customer')
-					exclude_columns.remove('customer_name')
+					exclude_columns.remove("customer")
+					exclude_columns.remove("customer_name")
 
 				if "greige_fabric" in self.group_by:
-					exclude_columns.remove('greige_fabric')
-					exclude_columns.remove('greige_fabric_name')
+					exclude_columns.remove("greige_fabric")
+					exclude_columns.remove("greige_fabric_name")
 
 				if "workstation" in self.group_by:
-					exclude_columns.remove('workstation')
+					exclude_columns.remove("workstation")
 
 				if "pretreatment_order" in self.group_by:
-					exclude_columns.remove('pretreatment_order')
+					exclude_columns.remove("pretreatment_order")
 
 		if not self.show_customer_name:
-			exclude_columns.add('customer_name')
+			exclude_columns.add("customer_name")
 
 		if not self.show_item_name:
-			exclude_columns.add('greige_fabric_name')
-			exclude_columns.add('ready_fabric_name')
+			exclude_columns.add("greige_fabric_name")
+			exclude_columns.add("ready_fabric_name")
 
-		columns = [c for c in columns if c['fieldname'] not in exclude_columns]
+		columns = [c for c in columns if c["fieldname"] not in exclude_columns]
 
 		self.columns = columns

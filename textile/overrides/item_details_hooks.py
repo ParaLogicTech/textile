@@ -38,10 +38,11 @@ def set_fabric_item_details(args, item, out):
 
 
 def get_price_list_rate(item_code, price_list, args):
-	from textile.fabric_printing.doctype.print_pricing_rule.print_pricing_rule import get_printing_rate
-	from textile.fabric_pretreatment.doctype.pretreatment_pricing_rule.pretreatment_pricing_rule import \
-		get_pretreatment_rate
 	from textile.controllers.textile_pricing_rule import get_fabric_rate
+	from textile.fabric_pretreatment.doctype.pretreatment_pricing_rule.pretreatment_pricing_rule import (
+		get_pretreatment_rate,
+	)
+	from textile.fabric_printing.doctype.print_pricing_rule.print_pricing_rule import get_printing_rate
 
 	if not item_code or not price_list or args.get("selling_or_buying") != "selling":
 		return
@@ -65,7 +66,9 @@ def get_price_list_rate(item_code, price_list, args):
 
 
 def get_pretreatment_rate_for_printed_fabric(ready_fabric_item, price_list, customer, uom, conversion_factor):
-	from textile.fabric_pretreatment.doctype.pretreatment_pricing_rule.pretreatment_pricing_rule import get_pretreatment_rate
+	from textile.fabric_pretreatment.doctype.pretreatment_pricing_rule.pretreatment_pricing_rule import (
+		get_pretreatment_rate,
+	)
 
 	if ready_fabric_item:
 		fabric_item_doc = frappe.get_cached_doc("Item", ready_fabric_item)

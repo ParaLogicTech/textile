@@ -1,14 +1,14 @@
 import frappe
-from frappe.utils import flt, cint
 from frappe.model.document import Document
+from frappe.utils import cint, flt
 
 
 class TextilePricingRule(Document):
 	doctype = ""
 	cache_field = ""
 
-	match_fields = ['price_list', 'customer_group', 'fabric_material', 'fabric_type']
-	range_fields = ['fabric_width', 'fabric_gsm']
+	match_fields = ["price_list", "customer_group", "fabric_material", "fabric_type"]
+	range_fields = ["fabric_width", "fabric_gsm"]
 
 	filter_fields = (
 		match_fields
@@ -155,8 +155,8 @@ class TextilePricingRule(Document):
 			"required_filters": match_filters,
 		})
 
-		if self.get('customer_group'):
-			rule_dict['customer_group_lft'] = frappe.get_cached_value("Customer Group", self.get('customer_group'), 'lft')
+		if self.get("customer_group"):
+			rule_dict["customer_group_lft"] = frappe.get_cached_value("Customer Group", self.get("customer_group"), "lft")
 
 		return rule_dict
 
@@ -192,7 +192,7 @@ class TextilePricingRule(Document):
 				if k in filter_sort:
 					index = filter_sort.index(k)
 
-					if k == 'customer_group':
+					if k == "customer_group":
 						filter_precedences.append((index, -cint(d.customer_group_lft)))
 					else:
 						filter_precedences.append((index,))
@@ -212,12 +212,12 @@ class TextilePricingRule(Document):
 					"value": customer_base_rate,
 					"type": "Base Rate",
 					"required_filters": {
-						"customer": customer
-					}
+						"customer": customer,
+					},
 				})
 
 		if not base_rate_rule:
-			filter_sort = ['price_list', 'customer_group', 'fabric_material', 'fabric_type']
+			filter_sort = ["price_list", "customer_group", "fabric_material", "fabric_type"]
 			base_rates = [rule for rule in applicable_rules if rule.type == "Base Rate"]
 			base_rates = sorted(base_rates, key=lambda d: sorting_function(d))
 			if base_rates:
@@ -232,7 +232,7 @@ class TextilePricingRule(Document):
 	@classmethod
 	def is_fixed_base_rate(cls, customer):
 		return False
-	
+
 	@classmethod
 	def get_rule_docs(cls):
 		names = cls.get_rule_names()

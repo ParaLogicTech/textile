@@ -5,5 +5,5 @@ frappe.listview_settings["Print Pricing Rule"] = {
 		listview.page.add_menu_item(__("Check Printing Rate"), () => {
 			textile.show_print_pricing_dialog();
 		});
-	}
+	},
 };

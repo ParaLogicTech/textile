@@ -11,9 +11,9 @@ def calculate_panel_qty(self):
 	item_meta = frappe.get_meta(self.doctype + " Item")
 
 	if not (
-		item_meta.has_field('panel_length_meter') and
-		item_meta.has_field('panel_based_qty') and
-		item_meta.has_field('panel_qty')
+		item_meta.has_field("panel_length_meter") and
+		item_meta.has_field("panel_based_qty") and
+		item_meta.has_field("panel_qty")
 	):
 		return
 

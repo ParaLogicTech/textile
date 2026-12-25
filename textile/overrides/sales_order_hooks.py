@@ -1,8 +1,12 @@
 import frappe
+
 # from frappe import _
 from erpnext.selling.doctype.sales_order.sales_order import SalesOrder
+
+from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import (
+	validate_transaction_against_pretreatment_order,
+)
 from textile.fabric_printing.doctype.print_order.print_order import validate_transaction_against_print_order
-from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import validate_transaction_against_pretreatment_order
 
 
 class SalesOrderDP(SalesOrder):
@@ -18,7 +22,7 @@ class SalesOrderDP(SalesOrder):
 	def update_previous_doc_status(self):
 		super().update_previous_doc_status()
 
-		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get('pretreatment_order')])
+		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get("pretreatment_order")])
 		if not frappe.flags.skip_pretreatment_order_status_update:
 			for name in pretreatment_orders:
 				doc = frappe.get_doc("Pretreatment Order", name)
@@ -30,8 +34,8 @@ class SalesOrderDP(SalesOrder):
 
 		print_orders = []
 		if not frappe.flags.skip_print_order_status_update:
-			print_orders = set([d.print_order for d in self.items if d.get('print_order')])
-			print_order_row_names = [d.print_order_item for d in self.items if d.get('print_order_item')]
+			print_orders = set([d.print_order for d in self.items if d.get("print_order")])
+			print_order_row_names = [d.print_order_item for d in self.items if d.get("print_order_item")]
 
 		for name in print_orders:
 			doc = frappe.get_doc("Print Order", name)
@@ -44,20 +48,20 @@ class SalesOrderDP(SalesOrder):
 	def update_status(self, status):
 		super().update_status(status)
 
-		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get('pretreatment_order')])
+		pretreatment_orders = set([d.pretreatment_order for d in self.items if d.get("pretreatment_order")])
 		for name in pretreatment_orders:
 			doc = frappe.get_doc("Pretreatment Order", name)
 			doc.run_method("update_status", None)
 
-		print_orders = set([d.print_order for d in self.items if d.get('print_order')])
+		print_orders = set([d.print_order for d in self.items if d.get("print_order")])
 		for name in print_orders:
 			doc = frappe.get_doc("Print Order", name)
 			doc.run_method("update_status", None)
 
 	def get_sales_order_item_bom(self, row):
-		if row.get('pretreatment_order'):
+		if row.get("pretreatment_order"):
 			return frappe.db.get_value("Pretreatment Order", row.pretreatment_order, "ready_fabric_bom", cache=1)
-		if row.get('print_order_item'):
+		if row.get("print_order_item"):
 			return frappe.db.get_value("Print Order Item", row.print_order_item, "design_bom", cache=1)
 
 		return super().get_sales_order_item_bom(row)

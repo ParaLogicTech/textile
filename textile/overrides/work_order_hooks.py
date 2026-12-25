@@ -1,9 +1,8 @@
 import frappe
-from frappe.utils import flt, cint
 from erpnext.manufacturing.doctype.work_order.work_order import WorkOrder
+from frappe.utils import cint, flt
 
-
-warehouse_fields = ['fabric_warehouse', 'source_warehouse', 'wip_warehouse', 'fg_warehouse']
+warehouse_fields = ["fabric_warehouse", "source_warehouse", "wip_warehouse", "fg_warehouse"]
 print_process_fields = ["process_item", "process_item_name"]
 fabric_fields = ["fabric_item", "fabric_item_name", "fabric_material", "fabric_width", "fabric_gsm"]
 greige_fabric_fields = ["greige_" + f for f in fabric_fields]
@@ -26,7 +25,7 @@ class WorkOrderDP(WorkOrder):
 		self.update_print_order()
 
 	def update_pretreatment_order(self, validate_work_order_qty=False):
-		if self.get('pretreatment_order') and not frappe.flags.skip_pretreatment_order_status_update:
+		if self.get("pretreatment_order") and not frappe.flags.skip_pretreatment_order_status_update:
 			doc = frappe.get_doc("Pretreatment Order", self.pretreatment_order)
 			doc.set_production_packing_status(update=True)
 
@@ -37,7 +36,7 @@ class WorkOrderDP(WorkOrder):
 			doc.notify_update()
 
 	def update_print_order(self, validate_work_order_qty=False):
-		if self.get('print_order') and self.get('print_order_item') and not frappe.flags.skip_print_order_status_update:
+		if self.get("print_order") and self.get("print_order_item") and not frappe.flags.skip_print_order_status_update:
 			doc = frappe.get_doc("Print Order", self.print_order)
 			doc.set_production_packing_status(update=True)
 
@@ -88,7 +87,7 @@ def update_work_order_on_create(work_order, args=None):
 		work_order.print_order_item = args.get("print_order_item")
 
 	# Set Order Reference
-	if work_order.get('sales_order_item'):
+	if work_order.get("sales_order_item"):
 		so_item = frappe.db.get_value("Sales Order Item", work_order.sales_order_item,
 			["pretreatment_order", "print_order", "print_order_item"], as_dict=1)
 		if so_item:
@@ -97,7 +96,7 @@ def update_work_order_on_create(work_order, args=None):
 			work_order.print_order_item = so_item.print_order_item
 
 	# Set Preatreatment Order related values
-	if work_order.get('pretreatment_order'):
+	if work_order.get("pretreatment_order"):
 		work_order.update(get_pretreatment_work_order_settings(work_order.pretreatment_order))
 
 		pretreatment_order_details = get_pretreatment_order_details(work_order.pretreatment_order)
@@ -111,7 +110,7 @@ def update_work_order_on_create(work_order, args=None):
 			work_order.set(field, pretreatment_order_details.get("greige_" + field))
 
 	# Set Print Order related values
-	if work_order.get('print_order'):
+	if work_order.get("print_order"):
 		work_order.update(get_print_work_order_settings(work_order.print_order))
 
 		print_order_details = get_print_order_details(work_order.print_order)
@@ -125,7 +124,7 @@ def update_work_order_on_create(work_order, args=None):
 			work_order.set(field, print_order_details.get(field))
 
 	# Set max qty
-	if work_order.get('print_order_item'):
+	if work_order.get("print_order_item"):
 		work_order.max_qty = flt(frappe.db.get_value("Print Order Item", work_order.print_order_item,
 			"stock_fabric_length", cache=1))
 
@@ -143,7 +142,7 @@ def get_pretreatment_work_order_settings(pretreatment_order=None):
 	if pretreatment_order:
 		pretreatment_order_details = get_pretreatment_order_details(pretreatment_order)
 		out.packing_slip_required = cint(
-			pretreatment_order_details.delivery_required and pretreatment_order_details.packing_slip_required
+			pretreatment_order_details.delivery_required and pretreatment_order_details.packing_slip_required,
 		)
 
 	return out
@@ -162,7 +161,7 @@ def get_print_work_order_settings(print_order=None):
 	if print_order:
 		print_order_details = get_print_order_details(print_order)
 		out.packing_slip_required = cint(
-			not print_order_details.is_internal_customer and print_order_details.packing_slip_required
+			not print_order_details.is_internal_customer and print_order_details.packing_slip_required,
 		)
 
 	return out

@@ -2,9 +2,10 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe.utils import flt
-from textile.controllers.textile_pricing_rule import TextilePricingRule
 from erpnext.stock.doctype.item.item import convert_item_uom_for
+from frappe.utils import flt
+
+from textile.controllers.textile_pricing_rule import TextilePricingRule
 
 
 class PretreatmentPricingRule(TextilePricingRule):
@@ -14,7 +15,7 @@ class PretreatmentPricingRule(TextilePricingRule):
 	@classmethod
 	def get_customer_base_rate(cls, customer):
 		return flt(frappe.get_cached_value("Customer", customer, "base_pretreatment_rate"))
-	
+
 	@classmethod
 	def is_fixed_base_rate(cls, customer):
 		return frappe.get_cached_value("Customer", customer, "is_fixed_pretreatment_rate")
@@ -32,7 +33,7 @@ def get_pretreatment_rate(design_item, price_list, customer=None, uom=None, conv
 			from_uom=item.stock_uom,
 			to_uom=uom,
 			conversion_factor=conversion_factor,
-			is_rate=True
+			is_rate=True,
 		)
 
 	return pretreatment_rate

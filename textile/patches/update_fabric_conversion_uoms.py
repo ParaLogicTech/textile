@@ -3,7 +3,7 @@ import frappe
 
 def execute():
 	item_codes = frappe.get_all("Item", filters={
-		"textile_item_type": ["in", ["Printed Design", "Ready Fabric", "Greige Fabric"]]
+		"textile_item_type": ["in", ["Printed Design", "Ready Fabric", "Greige Fabric"]],
 	}, pluck="name")
 
 	for name in item_codes:

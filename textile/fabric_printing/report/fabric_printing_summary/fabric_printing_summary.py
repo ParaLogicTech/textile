@@ -1,9 +1,8 @@
 # Copyright (c) 2023, ParaLogic and contributors
 # For license information, please see license.txt
-
 import frappe
 from frappe import _
-from frappe.utils import getdate, cstr, flt
+from frappe.utils import cstr, flt, getdate
 
 
 def execute(filters=None):
@@ -44,7 +43,7 @@ class FabricPrintingSummary:
 			frappe.throw(_("Date Range is incorrect"))
 
 		self.filters.rejected_warehouses = frappe.get_all("Warehouse", filters={
-			"is_group": 0, "stock_type": "Rejected"
+			"is_group": 0, "stock_type": "Rejected",
 		}, pluck="name")
 
 	def run(self):
@@ -86,7 +85,7 @@ class FabricPrintingSummary:
 			WHERE sle.posting_date BETWEEN %(from_date)s AND %(to_date)s
 				AND item.textile_item_type IN ('Greige Fabric', 'Ready Fabric')
 				AND sle.voucher_type IN ('Purchase Receipt', 'Purchase Invoice', 'Stock Entry')
-				AND (sle.voucher_type != 'Stock Entry' OR ste.purpose = 'Material Receipt') 
+				AND (sle.voucher_type != 'Stock Entry' OR ste.purpose = 'Material Receipt')
 			GROUP BY item.fabric_material
 		""", self.filters, as_dict=1)
 
@@ -208,7 +207,7 @@ class FabricPrintingSummary:
 
 		warehouse_condition = ""
 		available_warehouses = frappe.get_all("Warehouse", filters={
-			"is_group": 0, "stock_type": "Available"
+			"is_group": 0, "stock_type": "Available",
 		}, pluck="name")
 		if available_warehouses:
 			warehouse_condition = " and sle.warehouse in %(available_warehouses)s"
@@ -255,7 +254,7 @@ class FabricPrintingSummary:
 			self.data = []
 			return
 
-		self.data = sorted(list(self.grouped_data.values()), key=lambda d: d.get('fabric_material'))
+		self.data = sorted(list(self.grouped_data.values()), key=lambda d: d.get("fabric_material"))
 
 		totals_row = self.get_totals_row()
 		self.data.append(totals_row)
@@ -287,7 +286,7 @@ class FabricPrintingSummary:
 
 		for fabric_material in self.fabric_materials:
 			filters = self.filters.copy()
-			filters['fabric_material'] = fabric_material
+			filters["fabric_material"] = fabric_material
 			self.most_produced_items[fabric_material] = get_most_produced_item(filters)
 
 		# For Total Row
@@ -308,79 +307,79 @@ class FabricPrintingSummary:
 				"fieldname": "fabric_material",
 				"fieldtype": "Link",
 				"options": "Fabric Material",
-				"width": 110
+				"width": 110,
 			},
 			{
 				"label": _("Fabric Received Qty"),
 				"fieldname": "received_qty",
 				"fieldtype": "Float",
-				"width": 125
+				"width": 125,
 			},
 			{
 				"label": _("Orders Received"),
 				"fieldname": "no_of_orders",
 				"fieldtype": "Int",
-				"width": 105
+				"width": 105,
 			},
 			{
 				"label": _("Ordered Qty"),
 				"fieldname": "ordered_qty",
 				"fieldtype": "Float",
-				"width": 105
+				"width": 105,
 			},
 			{
 				"label": _("Orders Produced"),
 				"fieldname": "no_of_orders_produced",
 				"fieldtype": "Int",
-				"width": 108
+				"width": 108,
 			},
 			{
 				"label": _("Produced Qty"),
 				"fieldname": "produced_qty",
 				"fieldtype": "Float",
-				"width": 105
+				"width": 105,
 			},
 			{
 				"label": _("Production Backlog Qty"),
 				"fieldname": "production_backlog_qty",
 				"fieldtype": "Float",
-				"width": 135
+				"width": 135,
 			},
 			{
 				"label": _("Orders Packed"),
 				"fieldname": "no_of_orders_produced",
 				"fieldtype": "Int",
-				"width": 105
+				"width": 105,
 			},
 			{
 				"label": _("Packed Qty"),
 				"fieldname": "packed_qty",
 				"fieldtype": "Float",
-				"width": 105
+				"width": 105,
 			},
 			{
 				"label": _("Packing Backlog Qty"),
 				"fieldname": "packing_backlog_qty",
 				"fieldtype": "Float",
-				"width": 115
+				"width": 115,
 			},
 			{
 				"label": _("Orders Delivered"),
 				"fieldname": "no_of_orders_delivered",
 				"fieldtype": "Int",
-				"width": 108
+				"width": 108,
 			},
 			{
 				"label": _("Delivered Qty"),
 				"fieldname": "delivered_qty",
 				"fieldtype": "Float",
-				"width": 105
+				"width": 105,
 			},
 			{
 				"label": _("Delivery Backlog Qty"),
 				"fieldname": "delivery_backlog_qty",
 				"fieldtype": "Float",
-				"width": 120
+				"width": 120,
 			},
 			{
 				"label": _("Total Fabric Stock"),
@@ -404,7 +403,7 @@ class FabricPrintingSummary:
 				"label": _("Fabrics Created"),
 				"fieldname": "fabrics_created",
 				"fieldtype": "Int",
-				"width": 100
+				"width": 100,
 			},
 			{
 				"label": _("Top Item Code"),

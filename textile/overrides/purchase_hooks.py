@@ -54,7 +54,7 @@ def override_purchase_transaction_dashboard(data, doctype):
 	else:
 		data["transactions"].append({
 			"label": _("Textile"),
-			"items": textile_items
+			"items": textile_items,
 		})
 
 	return data

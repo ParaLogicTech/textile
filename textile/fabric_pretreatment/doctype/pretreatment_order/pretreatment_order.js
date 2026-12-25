@@ -8,13 +8,13 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 		super.setup();
 
 		this.frm.custom_make_buttons = {
-			'Sales Order': 'Sales Order',
-			'Work Order': 'Work Order',
-			'Packing Slip': 'Packing Slip',
-			'Delivery Note': 'Delivery Note',
-			'Sales Invoice': 'Sales Invoice',
-			'Print Order': 'Print Order',
-		}
+			"Sales Order": "Sales Order",
+			"Work Order": "Work Order",
+			"Packing Slip": "Packing Slip",
+			"Delivery Note": "Delivery Note",
+			"Sales Invoice": "Sales Invoice",
+			"Print Order": "Print Order",
+		};
 
 		erpnext.utils.setup_projected_qty_formatter(
 			"Pretreatment Order",
@@ -35,7 +35,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 		super.refresh();
 		this.setup_buttons();
 		this.setup_route_options();
-		this.frm.trigger('set_disallow_on_submit_fields_read_only');
+		this.frm.trigger("set_disallow_on_submit_fields_read_only");
 		this.setup_progressbars();
 	}
 
@@ -44,8 +44,8 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 
 		this.frm.set_query("greige_fabric_item", () => {
 			let filters = {
-				'textile_item_type': 'Greige Fabric',
-			}
+				"textile_item_type": "Greige Fabric",
+			};
 			if (this.frm.doc.is_fabric_provided_by_customer) {
 				filters.customer = this.frm.doc.customer;
 			}
@@ -54,8 +54,8 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 
 		this.frm.set_query("ready_fabric_item", () => {
 			let filters = {
-				'textile_item_type': 'Ready Fabric',
-			}
+				"textile_item_type": "Ready Fabric",
+			};
 			if (this.frm.doc.is_fabric_provided_by_customer) {
 				filters.customer = this.frm.doc.customer;
 			}
@@ -73,14 +73,14 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 							item_code: this.frm.doc.greige_fabric_item,
 							warehouse: this.frm.doc.fabric_warehouse,
 							posting_date: frappe.datetime.nowdate(),
-						}
+						},
 					};
 				} else {
 					return {
 						filters: {
 							item: this.frm.doc.greige_fabric_item,
-						}
-					}
+						},
+					};
 				}
 			}
 		});
@@ -88,8 +88,8 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 		for (let [component_item_field, component_type] of Object.entries(textile.pretreatment_components)) {
 			this.frm.set_query(component_item_field, () => {
 				let filters = {
-					textile_item_type: 'Process Component',
-					process_component: component_type
+					textile_item_type: "Process Component",
+					process_component: component_type,
 				};
 				return erpnext.queries.item(filters);
 			});
@@ -101,18 +101,18 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 		greige_fabric_field.get_route_options_for_new_doc = () => {
 			let route_options = {
 				is_customer_provided_item: this.frm.doc.is_fabric_provided_by_customer,
-			}
+			};
 			if (this.frm.doc.is_fabric_provided_by_customer && this.frm.doc.customer) {
 				route_options["customer"] = this.frm.doc.customer;
 			}
 			return route_options;
-		}
+		};
 
 		let ready_fabric_field = this.frm.get_docfield("ready_fabric_item");
 		ready_fabric_field.get_route_options_for_new_doc = () => {
 			let route_options = {
 				is_customer_provided_item: this.frm.doc.is_fabric_provided_by_customer,
-			}
+			};
 			if (this.frm.doc.is_fabric_provided_by_customer && this.frm.doc.customer) {
 				route_options["customer"] = this.frm.doc.customer;
 			}
@@ -120,7 +120,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 				route_options["greige_fabric_item"] = this.frm.doc.greige_fabric_item;
 			}
 			return route_options;
-		}
+		};
 	}
 
 	setup_buttons() {
@@ -131,16 +131,16 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 			this.add_production_register_button("Pretreatment Production Register", "pretreatment_order");
 
 			if (doc.__onload?.work_order) {
-				this.frm.add_custom_button(__('Open Work Order'), () => {
+				this.frm.add_custom_button(__("Open Work Order"), () => {
 					return frappe.set_route("Form", "Work Order", doc.__onload.work_order);
 				});
 			}
 
 			if (this.frm.has_perm("submit")) {
 				if (doc.status == "Closed") {
-					this.frm.add_custom_button(__('Re-Open'), () => this.update_status("Re-Opened"), __("Status"));
-				} else if(doc.status != "Completed") {
-					this.frm.add_custom_button(__('Close'), () => this.update_status("Closed"), __("Status"));
+					this.frm.add_custom_button(__("Re-Open"), () => this.update_status("Re-Opened"), __("Status"));
+				} else if (doc.status != "Completed") {
+					this.frm.add_custom_button(__("Close"), () => this.update_status("Closed"), __("Status"));
 				}
 			}
 
@@ -152,7 +152,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 
 			let bom_created = doc.ready_fabric_bom;
 			if (!bom_created && has_start_permission) {
-				this.frm.add_custom_button(__('Ready Fabric BOM'), () => this.create_ready_fabric_bom(),
+				this.frm.add_custom_button(__("Ready Fabric BOM"), () => this.create_ready_fabric_bom(),
 					__("Create"));
 			}
 
@@ -174,7 +174,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 					can_create_sales_order = true;
 
 					if (frappe.model.can_create("Sales Order")) {
-						this.frm.add_custom_button(__('Sales Order'), () => this.make_sales_order(),
+						this.frm.add_custom_button(__("Sales Order"), () => this.make_sales_order(),
 							__("Create"));
 					}
 				}
@@ -188,7 +188,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 				) {
 					can_create_work_order = true;
 					if (frappe.model.can_create("Work Order") || has_start_permission) {
-						this.frm.add_custom_button(__('Work Order'), () => this.create_work_order(),
+						this.frm.add_custom_button(__("Work Order"), () => this.create_work_order(),
 							__("Create"));
 					}
 				}
@@ -200,7 +200,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 						|| (!doc.delivery_required && flt(doc.rejected_qty, qty_precision) < flt(doc.produced_qty, qty_precision))
 					)
 				) {
-					this.frm.add_custom_button(__('Fabric Rejection Entry'), () => this.make_fabric_rejection_entry(),
+					this.frm.add_custom_button(__("Fabric Rejection Entry"), () => this.make_fabric_rejection_entry(),
 						__("Create"));
 				}
 
@@ -300,13 +300,13 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 
 		erpnext.utils.show_progress_for_qty({
 			frm: this.frm,
-			title: __('Delivery Status'),
+			title: __("Delivery Status"),
 			total_qty: this.frm.doc.stock_qty,
 			progress_bars: [
 				{
-					title: __('<b>Delivered:</b> {0} / {1} {2} ({3}%)', [
-						frappe.format(delivered_qty, {'fieldtype': 'Float'}, { inline: 1 }),
-						frappe.format(this.frm.doc.stock_qty, {'fieldtype': 'Float'}, { inline: 1 }),
+					title: __("<b>Delivered:</b> {0} / {1} {2} ({3}%)", [
+						frappe.format(delivered_qty, {"fieldtype": "Float"}, {inline: 1}),
+						frappe.format(this.frm.doc.stock_qty, {"fieldtype": "Float"}, {inline: 1}),
 						"Meter",
 						format_number(delivered_qty / this.frm.doc.stock_qty * 100, null, 1),
 					]),
@@ -316,8 +316,8 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 				},
 				{
 					title: __("<b>Ready for Delivery:</b> {0} {1}", [
-						frappe.format(to_deliver, {'fieldtype': 'Float'}, { inline: 1 }),
-						"Meter"
+						frappe.format(to_deliver, {"fieldtype": "Float"}, {inline: 1}),
+						"Meter",
 					]),
 					completed_qty: to_deliver,
 					progress_class: "progress-bar-warning",
@@ -370,7 +370,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 					if (r.message) {
 						this.frm.set_value(r.message);
 					}
-				}
+				},
 			});
 		}
 	}
@@ -394,7 +394,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 					if (r.message) {
 						this.frm.set_value(r.message);
 					}
-				}
+				},
 			});
 		}
 	}
@@ -411,7 +411,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 		frappe.model.round_floats_in(this.frm.doc);
 
 		let conversion_factors = textile.get_textile_conversion_factors();
-		let uom_to_convert = this.frm.doc.uom + '_to_' + this.frm.doc.stock_uom;
+		let uom_to_convert = this.frm.doc.uom + "_to_" + this.frm.doc.stock_uom;
 		uom_to_convert = uom_to_convert.toLowerCase();
 		let conversion_factor = conversion_factors[uom_to_convert] || 1;
 
@@ -428,14 +428,14 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 			method: "textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.update_status",
 			args: {
 				pretreatment_order: this.frm.doc.name,
-				status: status
+				status: status,
 			},
 			callback: (r) => {
 				this.frm.reload_doc();
 			},
 			always: () => {
 				frappe.ui.form.is_saving = false;
-			}
+			},
 		});
 	}
 
@@ -444,7 +444,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 			__("Are you sure you want to start this Pretreatment Order? Quick starting will create Ready Fabric BOM, Sales Order and Work Order"),
 			() => {
 				return this._start_pretreatment_order();
-			}
+			},
 		);
 	}
 
@@ -459,7 +459,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 				if (!r.exc) {
 					this.frm.reload_doc();
 				}
-			}
+			},
 		});
 	}
 
@@ -467,21 +467,21 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 		return frappe.call({
 			method: "textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.create_ready_fabric_bom",
 			args: {
-				pretreatment_order: this.frm.doc.name
+				pretreatment_order: this.frm.doc.name,
 			},
 			freeze: true,
 			callback: (r) => {
 				if (!r.exc) {
 					this.frm.reload_doc();
 				}
-			}
+			},
 		});
 	}
 
 	make_sales_order() {
 		frappe.model.open_mapped_doc({
 			method: "textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.make_sales_order",
-			frm: this.frm
+			frm: this.frm,
 		});
 	}
 
@@ -489,14 +489,14 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 		return frappe.call({
 			method: "textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.create_work_order",
 			args: {
-				pretreatment_order: this.frm.doc.name
+				pretreatment_order: this.frm.doc.name,
 			},
 			freeze: true,
 			callback: (r) => {
 				if (!r.exc) {
 					this.frm.reload_doc();
 				}
-			}
+			},
 		});
 	}
 
@@ -508,12 +508,12 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 				"purpose": "Material Transfer",
 			},
 			freeze: 1,
-			callback: function (r) {
+			callback: function(r) {
 				if (!r.exc) {
 					let doclist = frappe.model.sync(r.message);
 					frappe.set_route("Form", doclist[0].doctype, doclist[0].name);
 				}
-			}
+			},
 		});
 	}
 
@@ -524,12 +524,12 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 				source_name: this.frm.doc.name,
 			},
 			freeze: 1,
-			callback: function (r) {
+			callback: function(r) {
 				if (!r.exc) {
 					let doclist = frappe.model.sync(r.message);
 					frappe.set_route("Form", doclist[0].doctype, doclist[0].name);
 				}
-			}
+			},
 		});
 	}
 
@@ -540,12 +540,12 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 				source_name: this.frm.doc.name,
 			},
 			freeze: 1,
-			callback: function (r) {
+			callback: function(r) {
 				if (!r.exc) {
 					let doclist = frappe.model.sync(r.message);
 					frappe.set_route("Form", doclist[0].doctype, doclist[0].name);
 				}
-			}
+			},
 		});
 	}
 
@@ -558,9 +558,9 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 			freeze: 1,
 			callback: () => {
 				this.frm.reload_doc();
-			}
+			},
 		});
 	}
-}
+};
 
 extend_cscript(cur_frm.cscript, new textile.PretreatmentOrder({frm: cur_frm}));

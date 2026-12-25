@@ -1,17 +1,19 @@
 # Copyright (c) 2023, ParaLogic and contributors
 # For license information, please see license.txt
 
+from urllib.parse import quote
+
 import frappe
-from frappe.model.document import Document
-from frappe import _, STANDARD_USERS
-from frappe.utils import cint, cstr, getdate, now_datetime, add_days, validate_email_address
-from textile.fabric_printing.report.fabric_printing_summary.fabric_printing_summary import FabricPrintingSummary
-from textile.utils import get_rotated_image
+from frappe import STANDARD_USERS, _
 from frappe.core.doctype.notification_count.notification_count import (
 	get_notification_last_scheduled,
 	set_notification_last_scheduled,
 )
-from urllib.parse import quote
+from frappe.model.document import Document
+from frappe.utils import add_days, cint, cstr, getdate, now_datetime, validate_email_address
+
+from textile.fabric_printing.report.fabric_printing_summary.fabric_printing_summary import FabricPrintingSummary
+from textile.utils import get_rotated_image
 
 
 class TextileEmailDigest(Document):
@@ -38,7 +40,7 @@ class TextileEmailDigest(Document):
 			and user_type != 'Website User'
 			order by enabled desc, email asc
 		""".format(
-			standard_users=", ".join(frappe.db.escape(user) for user in STANDARD_USERS)
+			standard_users=", ".join(frappe.db.escape(user) for user in STANDARD_USERS),
 		), as_dict=1)
 
 		recipient_list = [rec for rec in cstr(self.recipient_list).split() if rec]
@@ -71,8 +73,8 @@ class TextileEmailDigest(Document):
 
 		frappe.sendmail(
 			recipients=recipients,
-			subject=formatted_template['subject'],
-			message=formatted_template['message'],
+			subject=formatted_template["subject"],
+			message=formatted_template["message"],
 			reference_doctype=self.doctype,
 			reference_name=self.name,
 			now=not is_background,
@@ -114,7 +116,7 @@ class TextileEmailDigest(Document):
 		if context.daily_totals.most_produced_item and context.daily_totals.most_produced_item_image:
 			if for_preview:
 				context.daily_totals["most_produced_item_image_rotated"] = "/api/method/textile.utils.get_rotated_image?file={0}".format(
-					quote(context.daily_totals.most_produced_item_image)
+					quote(context.daily_totals.most_produced_item_image),
 				)
 				context.daily_totals["most_produced_item_image_src"] = f"src='{context.daily_totals.most_produced_item_image_rotated}'"
 			else:

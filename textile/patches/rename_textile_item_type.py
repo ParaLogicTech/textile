@@ -1,6 +1,6 @@
 import frappe
-from frappe.utils.fixtures import sync_fixtures
 from frappe.model.utils.rename_field import rename_field
+from frappe.utils.fixtures import sync_fixtures
 
 textile_item_type_dts = ["Item", "Item Group", "Item Source", "Brand"]
 

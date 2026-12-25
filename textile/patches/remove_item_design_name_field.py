@@ -4,7 +4,7 @@ import frappe
 def execute():
 	transaction_dts = [
 		"Sales Order Item", "Delivery Note Item", "Sales Invoice Item", "Packing Slip Item",
-		"BOM Item", "Stock Entry Detail"
+		"BOM Item", "Stock Entry Detail",
 	]
 
 	frappe.delete_doc_if_exists("Custom Field", "Item-design_name")
