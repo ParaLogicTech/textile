@@ -1,0 +1,102 @@
+# Daily, when version-15 has commits since the last release tag (v15.X.Y), this opens a PR that bumps __version__
+# and adds the release notes for System Managers (.github/helper/release_notes.py). Merging it publishes the GitHub
+# release (publish-release.yml).
+name: Prepare Release
+
+on:
+  schedule:
+    # 03:00 UTC daily
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Open release PR
+    runs-on: ubuntu-latest
+    if: github.repository_owner == 'ParaLogicTech'
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: version-15
+          fetch-depth: 0
+
+      - name: Check for unreleased changes
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          previous=$(git tag --list 'v15.*' --sort=-version:refname | head -n 1)
+          if [ -z "$previous" ]; then
+            echo "::error::No v15.* release tag yet. Tag the commit that has the current __version__ first."
+            exit 1
+          fi
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$(git rev-list "$previous..HEAD")" ]; then
+            echo "No changes since $previous, nothing to prepare"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          read -r number branch < <(gh pr list --base version-15 --state open --json number,headRefName \
+            --jq '.[] | select(.headRefName | startswith("release/v")) | "\(.number) \(.headRefName)"' | head -n 1) || true
+          if [ -n "$number" ]; then
+            git fetch origin "$branch"
+            if git merge-base --is-ancestor HEAD "origin/$branch"; then
+              echo "Release PR #$number is up to date, nothing to prepare"
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            # someone edited the release PR (e.g. its notes): leave it for them to update
+            if git log --format=%ae "HEAD..origin/$branch" | grep -qvxF "$BOT_EMAIL"; then
+              echo "Release PR #$number is behind version-15 but has commits from people, leaving it"
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            gh pr close "$number" --delete-branch --comment "Replaced by a release PR built from the latest version-15."
+          fi
+
+          echo "release=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v7
+        if: steps.check.outputs.release == 'true'
+        with:
+          python-version: '3.11'
+
+      - name: Bump version and write release notes
+        id: version
+        if: steps.check.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ steps.check.outputs.previous }}
+        run: |
+          next=$(python .github/helper/release_notes.py textile "$PREVIOUS" "$RUNNER_TEMP/pr_body.md")
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Open PR
+        if: steps.check.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.next }}
+        run: |
+          branch="release/v$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add textile
+          git commit -m "chore(release): v$VERSION"
+          git push --force origin "$branch"
+          gh pr create --base version-15 --head "$branch" --title "chore(release): v$VERSION" \
+            --body-file "$RUNNER_TEMP/pr_body.md"

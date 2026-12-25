@@ -38,6 +38,11 @@ use erpnext, crm and frappe, never an app above it.
 - **Patches** go in `textile/patches.txt` and must be idempotent. Keep old patches.
 - **DocType changes**: save through the Desk or `bench console` in developer mode, which exports the JSON. Don't
   hand-edit DocType JSON.
-- **Commit messages** follow Conventional Commits (`fix: …`, `feat: …`, `docs: …`), one subject line.
+- **Commit messages** follow Conventional Commits (`fix: …`, `feat: …`, `docs: …`), one subject line. So do pull
+  request titles: `feat` makes the next release a minor one, anything else a patch.
+- **Release notes**: a pull request users will notice fills in the template's "Release notes" section with one short
+  sentence for System Managers on what they'll notice, no code names. Leave it empty for tests, CI and refactors.
+  Outside a release pull request, don't edit `__version__` or `textile/change_log/`: the Prepare Release workflow
+  writes them (see README "Releases").
 - **No customer details**: don't name clients or quote client data in code, comments, commits or pull requests.
   Describe cases generically.

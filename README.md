@@ -94,8 +94,21 @@ public issue, report them privately as described in [SECURITY.md](SECURITY.md).
 
 ## Contributing 🤝
 Branch from `version-15` and open a pull request against `version-15`. Commit messages follow
-[Conventional Commits](https://www.conventionalcommits.org) (`fix: …`, `feat: …`). By contributing to the Textile
-App, you agree that your contributions will be licensed under its GNU General Public License (v3).
+[Conventional Commits](https://www.conventionalcommits.org) (`fix: …`, `feat: …`), and so do pull request titles: they
+decide the next version. Fill in the "Release notes" section of the pull request template for changes users will
+notice, in plain words for System Managers. By contributing to the Textile App, you agree that your contributions will
+be licensed under its GNU General Public License (v3).
+
+## Releases
+
+Versions are `15.MINOR.PATCH`, numbered by this repository. On each day with new merges into `version-15`, the
+Prepare Release workflow opens a release pull request:
+- a minor release when a merged pull request's title starts with `feat`, a patch release otherwise;
+- the merged pull requests' release notes, collected into `textile/change_log/v15/v15_MINOR_PATCH.md`. Edit them in the
+  release pull request if needed, keeping each item on one line (GitHub's release page shows every line break).
+  System Managers see them after their site is updated.
+
+Merging it publishes the [GitHub release](https://github.com/ParaLogicTech/textile/releases).
 
 ## GNU/General Public License
 The Textile App is licensed under the GNU General Public License (v3) and the copyright is owned by ParaLogic and
