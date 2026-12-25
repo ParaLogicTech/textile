@@ -1,0 +1,29 @@
+# PR titles decide the release version (`feat` → minor, anything else → patch, see prepare-release.yml), so they
+# follow Conventional Commits like commit messages. Its own workflow so that editing a title reruns only this check.
+name: PR Title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: 'PR Title'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          check-latest: true
+
+      - name: Check PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          npm install @commitlint/cli @commitlint/config-conventional
+          echo "$TITLE" | npx commitlint --verbose

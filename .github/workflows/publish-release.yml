@@ -1,0 +1,54 @@
+# Publishes a GitHub release when __version__ changes, usually by merging the PR from prepare-release.yml. The
+# release text is the version's release notes file (if any), followed by the PRs merged since the last release.
+name: Publish Release
+
+on:
+  push:
+    branches:
+      - version-15
+    paths:
+      - textile/__init__.py
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish GitHub release
+    runs-on: ubuntu-latest
+    if: github.repository_owner == 'ParaLogicTech'
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE 's/^__version__ = "(.*)"$/\1/p' textile/__init__.py)
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag already exists"
+            exit 0
+          fi
+
+          previous=$(git tag --list 'v15.*' --sort=-version:refname | head -n 1)
+          if [ -z "$previous" ]; then
+            echo "::error::No v15.* release tag yet. Tag the commit that had the previous __version__ first."
+            exit 1
+          fi
+
+          # release text: the notes file without its version heading (the title shows it), a blank line, then
+          # GitHub's generated list of PRs since the previous release
+          body="$RUNNER_TEMP/release_body.md"
+          notes_file="textile/change_log/v${version%%.*}/v${version//./_}.md"
+          if [ -f "$notes_file" ]; then
+            sed '1{/^#/d}' "$notes_file" | sed '/./,$!d' > "$body"
+            echo >> "$body"
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$tag" \
+            -f target_commitish="$GITHUB_SHA" -f previous_tag_name="$previous" --jq .body >> "$body"
+
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file "$body"
