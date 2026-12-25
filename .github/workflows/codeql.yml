@@ -46,7 +46,7 @@ jobs:
       # The script lives with the queries; it's kept out of the source folder so it isn't scanned.
       - name: List Link and Select fields
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/generate_field_types.py" \
+          curl -sSfL --retry 5 -o "$RUNNER_TEMP/generate_field_types.py" \
             https://raw.githubusercontent.com/ParaLogicTech/frappe-codeql/main/frappe-sql-injection/generate_field_types.py
           python3 "$RUNNER_TEMP/generate_field_types.py" . > codeql_frappe_field_types.py
 
