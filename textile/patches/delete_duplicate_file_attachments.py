@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 
 
 def execute():
@@ -21,7 +22,7 @@ def execute():
 	for dup in duplicates:
 		files = frappe.get_all("File", filters=dup, fields="*")
 		if len(files) <= 1:
-			frappe.throw("Something wrong with the patch")
+			frappe.throw(_("Something wrong with the patch"))
 
 		to_keep = files[0].name
 		for file in files:

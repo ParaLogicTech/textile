@@ -50,7 +50,7 @@ class TextileEmailDigest(Document):
 
 		return user_list
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def send(self, is_background: bool | None = False):
 		if not self.email_template:
 			if not is_background:

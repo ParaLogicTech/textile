@@ -147,7 +147,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 
 	handle_arrow_key(e, grid_row) {
 		let {UP: UP_ARROW, DOWN: DOWN_ARROW} = frappe.ui.keyCode;
-		if (!in_list([UP_ARROW, DOWN_ARROW], e.which)) {
+		if (![UP_ARROW, DOWN_ARROW].includes(e.which)) {
 			return;
 		}
 
@@ -158,7 +158,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 		let fieldtype = $(e.target).attr("data-fieldtype");
 
 		let move_up_down = function(base) {
-			if (in_list(ignore_fieldtypes, fieldtype) && !e.altKey) {
+			if (ignore_fieldtypes.includes(fieldtype) && !e.altKey) {
 				return false;
 			}
 
