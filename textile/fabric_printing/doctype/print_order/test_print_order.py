@@ -2,7 +2,11 @@ import frappe
 from erpnext.accounts.doctype.pricing_rule.test_pricing_rule import make_item_price
 from frappe.utils import add_days, nowdate
 
-from textile.fabric_printing.doctype.print_order.print_order import start_print_order, update_status
+from textile.fabric_printing.doctype.print_order.print_order import (
+	get_order_defaults_from_customer,
+	start_print_order,
+	update_status,
+)
 from textile.tests.utils import (
 	CUSTOMER,
 	FABRIC_WAREHOUSE,
@@ -77,6 +81,34 @@ class TestPrintOrder(TextileTestCase):
 
 		order = make_print_order([{"qty": 100}], process_item=None)
 		self.assertRaisesRegex(frappe.ValidationError, "Process Item is mandatory", order.submit)
+
+	def test_first_order_sets_customer_defaults(self):
+		self.assertEqual(get_order_defaults_from_customer(CUSTOMER), {})
+
+		make_print_order([{"qty": 100}], default_uom="Yard", default_gap=2).submit()
+		customer_defaults = {
+			"default_uom": "Yard",
+			"default_length_uom": "Yard",
+			"default_qty_type": "Print Qty",
+			"default_gap": 2,
+		}
+		self.assertEqual(get_order_defaults_from_customer(CUSTOMER), customer_defaults)
+
+		# Later orders don't change them
+		make_print_order([{"qty": 100}], default_uom="Meter", default_gap=3).submit()
+		self.assertEqual(get_order_defaults_from_customer(CUSTOMER), customer_defaults)
+
+	def test_customer_defaults_without_gap(self):
+		make_print_order([{"qty": 100}], default_uom="Panel", default_length_uom="Yard").submit()
+		self.assertEqual(get_order_defaults_from_customer(CUSTOMER), {
+			"default_uom": "Panel",
+			"default_length_uom": "Yard",
+			"default_qty_type": "Print Qty",
+			"default_gap": 0,
+		})
+
+		frappe.set_user("Guest")
+		self.assertRaises(frappe.PermissionError, get_order_defaults_from_customer, CUSTOMER)
 
 	def test_start_print_order(self):
 		add_stock(READY_FABRIC, 200)
