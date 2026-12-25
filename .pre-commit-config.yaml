@@ -1,0 +1,59 @@
+exclude: '(^|/)(node_modules|\.git)/'
+default_stages: [pre-commit]
+default_install_hook_types: [pre-commit, commit-msg]
+fail_fast: false
+
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.3.0
+    hooks:
+      - id: trailing-whitespace
+        files: "textile.*"
+        exclude: ".*json$|.*txt$|.*csv|.*md|.*svg"
+      - id: check-merge-conflict
+      - id: check-ast
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+      - id: debug-statements
+
+  # Lint with autofix only, no formatter: line breaks and bracket layout stay as written
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.4
+    hooks:
+      - id: ruff
+        name: "Run ruff linter and apply fixes"
+        args: ["--fix"]
+
+  - repo: local
+    hooks:
+      - id: eslint
+        name: "Run eslint and apply fixes"
+        entry: eslint --fix --quiet
+        language: node
+        language_version: "22.23.0"
+        types_or: [javascript]
+        additional_dependencies:
+          - "eslint@9.39.5"
+          - "@eslint/js@9.39.5"
+          - "@stylistic/eslint-plugin@5.10.0"
+          - "globals@17.14.0"
+        # Ignore bundles
+        exclude: |
+            (?x)^(
+                textile/public/dist/.*|
+                .*node_modules.*
+            )$
+
+  - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
+    rev: v9.22.0
+    hooks:
+      - id: commitlint
+        stages: [commit-msg]
+        additional_dependencies: ['conventional-changelog-conventionalcommits']
+
+ci:
+    autoupdate_schedule: weekly
+    skip: []
+    submodules: false
