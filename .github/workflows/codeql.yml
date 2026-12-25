@@ -1,0 +1,62 @@
+name: CodeQL
+
+on:
+  push:
+    branches:
+      - version-15
+    paths-ignore:
+      - "**.md"
+  # Push keeps running on every change: code scanning compares a PR with the analysis of its base commit.
+  pull_request:
+    paths:
+      - "**.py"
+      # Link/Select fields feed the broad tier
+      - "**/doctype/*/*.json"
+      - ".github/codeql/**"
+      - ".github/workflows/codeql.yml"
+  schedule:
+    # Weekly, Sunday 00:00 UTC, also to pick up changes to the queries
+    - cron: "0 0 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned like the other linters; upgrade in a commit of its own
+  CODEQL_BUNDLE: https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.4/codeql-bundle-linux64.tar.gz
+
+jobs:
+  analyze:
+    name: Analyze Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The queries read Link/Select fieldnames from this module, since the scan doesn't include DocType JSON.
+      # The script lives with the queries; it's kept out of the source folder so it isn't scanned.
+      - name: List Link and Select fields
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/generate_field_types.py" \
+            https://raw.githubusercontent.com/ParaLogicTech/frappe-codeql/main/frappe-sql-injection/generate_field_types.py
+          python3 "$RUNNER_TEMP/generate_field_types.py" . > codeql_frappe_field_types.py
+
+      - uses: github/codeql-action/init@v4
+        with:
+          tools: ${{ env.CODEQL_BUNDLE }}
+          languages: python
+          build-mode: none
+          config-file: ./.github/codeql/codeql-config.yml
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:python"
