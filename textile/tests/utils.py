@@ -44,9 +44,12 @@ class TextileTestCase(FrappeTestCase):
 
 	@classmethod
 	def setUpClass(cls):
+		# Runs after the class's changes are rolled back
+		cls.addClassCleanup(frappe.clear_cache)
 		super().setUpClass()
 
 		# The company's currency, so that Sales Orders don't need an exchange rate
+		frappe.db.set_default("currency", "INR")
 		frappe.db.set_value("Customer", CUSTOMER, {"default_currency": "INR", "default_price_list": PRICE_LIST})
 
 		make_fabric(GREIGE_FABRIC, "Greige Fabric")
