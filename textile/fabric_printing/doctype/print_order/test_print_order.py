@@ -98,6 +98,18 @@ class TestPrintOrder(TextileTestCase):
 		make_print_order([{"qty": 100}], default_uom="Meter", default_gap=3).submit()
 		self.assertEqual(get_order_defaults_from_customer(CUSTOMER), customer_defaults)
 
+	def test_customer_defaults_without_gap(self):
+		make_print_order([{"qty": 100}], default_uom="Panel", default_length_uom="Yard").submit()
+		self.assertEqual(get_order_defaults_from_customer(CUSTOMER), {
+			"default_uom": "Panel",
+			"default_length_uom": "Yard",
+			"default_qty_type": "Print Qty",
+			"default_gap": 0,
+		})
+
+		frappe.set_user("Guest")
+		self.assertRaises(frappe.PermissionError, get_order_defaults_from_customer, CUSTOMER)
+
 	def test_start_print_order(self):
 		add_stock(READY_FABRIC, 200)
 		make_item_price(READY_FABRIC, PRICE_LIST, 40)

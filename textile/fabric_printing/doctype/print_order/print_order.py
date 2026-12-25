@@ -6,6 +6,7 @@ import json
 import frappe
 from erpnext.controllers.queries import get_fields
 from erpnext.manufacturing.doctype.work_order.work_order import _create_work_orders, get_default_warehouses
+from erpnext.permissions import check_form_permission
 from erpnext.setup.doctype.item_default_rule.item_default_rule import get_item_default_values
 from erpnext.stock.get_item_details import get_default_cost_center, get_default_rejected_warehouse
 from frappe import _
@@ -1190,16 +1191,21 @@ def validate_transaction_against_print_order(doc):
 
 @frappe.whitelist()
 def get_order_defaults_from_customer(customer: str):
+	check_form_permission("Print Order")
+
 	customer_defaults = frappe.db.get_value("Customer", customer, list(default_fields_map), as_dict=1)
 	if not customer_defaults:
 		frappe.throw(_("Customer {0} not found").format(customer))
 
-	customer_order_defaults = {}
-	for customer_fn, print_order_fn in default_fields_map.items():
-		if customer_defaults.get(customer_fn):
-			customer_order_defaults[print_order_fn] = customer_defaults[customer_fn]
+	if not any(customer_defaults.values()):
+		return {}
 
-	return customer_order_defaults
+	# A gap of 0 is a default too
+	return {
+		print_order_fn: customer_defaults[customer_fn]
+		for customer_fn, print_order_fn in default_fields_map.items()
+		if customer_defaults[customer_fn] or customer_fn == "default_printing_gap"
+	}
 
 
 @frappe.whitelist()
