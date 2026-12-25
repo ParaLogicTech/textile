@@ -178,7 +178,7 @@ class PrintOrder(TextileOrder):
 					self.set(k, v)
 
 	def set_order_defaults_for_customer(self):
-		customer_defaults = frappe.db.get_value("Customer", self.customer, default_fields_map.keys(), as_dict=1)
+		customer_defaults = frappe.db.get_value("Customer", self.customer, list(default_fields_map), as_dict=1)
 		if not customer_defaults:
 			frappe.throw(_("Customer {0} not found").format(self.customer))
 
@@ -1190,7 +1190,7 @@ def validate_transaction_against_print_order(doc):
 
 @frappe.whitelist()
 def get_order_defaults_from_customer(customer):
-	customer_defaults = frappe.db.get_value("Customer", customer, default_fields_map.keys(), as_dict=1)
+	customer_defaults = frappe.db.get_value("Customer", customer, list(default_fields_map), as_dict=1)
 	if not customer_defaults:
 		frappe.throw(_("Customer {0} not found").format(customer))
 
