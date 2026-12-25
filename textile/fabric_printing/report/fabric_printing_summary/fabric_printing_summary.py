@@ -350,7 +350,7 @@ class FabricPrintingSummary:
 			},
 			{
 				"label": _("Orders Packed"),
-				"fieldname": "no_of_orders_produced",
+				"fieldname": "no_of_orders_packed",
 				"fieldtype": "Int",
 				"width": 105,
 			},
