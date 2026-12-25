@@ -1,9 +1,210 @@
-# Copyright (c) 2023, ParaLogic and Contributors
-# See license.txt
+import frappe
+from erpnext.accounts.doctype.pricing_rule.test_pricing_rule import make_item_price
+from frappe.utils import add_days, nowdate
 
-# import frappe
-from frappe.tests.utils import FrappeTestCase
+from textile.fabric_printing.doctype.print_order.print_order import start_print_order, update_status
+from textile.tests.utils import (
+	CUSTOMER,
+	FABRIC_WAREHOUSE,
+	FG_WAREHOUSE,
+	GREIGE_FABRIC,
+	PRICE_LIST,
+	PRINT_PROCESS,
+	READY_FABRIC,
+	SOFTENER,
+	WIP_WAREHOUSE,
+	TextileTestCase,
+	add_stock,
+	make_component_bom,
+	make_design_image,
+	make_order,
+)
 
 
-class TestPrintOrder(FrappeTestCase):
-	pass
+class TestPrintOrder(TextileTestCase):
+	def setUp(self):
+		super().setUp()
+		frappe.db.set_single_value("Manufacturing Settings", "overproduction_percentage_for_work_order", 20)
+		frappe.db.set_single_value("Fabric Printing Settings", "default_item_group_for_printed_design_item",
+			"_Test Item Group")
+
+	def test_lengths_with_wastage(self):
+		order = make_print_order([
+			{"qty": 100, "per_wastage": 20},
+			{"qty": 100, "per_wastage": 20, "qty_type": "Fabric Qty"},
+			{"qty": 100, "uom": "Yard"},
+		])
+		order.calculate_totals()
+
+		print_qty, fabric_qty, yards = order.items
+		self.assertEqual((print_qty.print_length, print_qty.fabric_length), (100, 125))
+		self.assertEqual((fabric_qty.print_length, fabric_qty.fabric_length), (80, 100))
+		self.assertEqual((yards.print_length, yards.stock_print_length), (100, 91.44))
+
+		self.assertAlmostEqual(order.total_print_length, 271.44)
+		self.assertAlmostEqual(order.total_fabric_length, 316.44)
+
+	def test_panels(self):
+		# 45 inches and a gap of 5 are 1.27 meters
+		order = make_print_order([
+			{"qty": 10, "uom": "Panel", "design_gap": 5, "qty_type": "Fabric Qty"},
+			{"qty": 127, "design_gap": 5},
+			{"qty": 127},
+		])
+		order.calculate_totals()
+
+		panels, meters, without_gap = order.items
+		# Panels are always a print qty
+		self.assertEqual(panels.qty_type, "Print Qty")
+		self.assertAlmostEqual(panels.panel_length_meter, 1.27)
+		self.assertAlmostEqual(panels.stock_print_length, 12.7)
+		self.assertEqual((panels.panel_based_qty, panels.panel_qty), (1, 10))
+		self.assertEqual((meters.panel_based_qty, meters.panel_qty), (1, 100))
+		self.assertEqual(without_gap.panel_based_qty, 0)
+
+	def test_invalid_orders(self):
+		def assert_invalid(message, row=None, **values):
+			with self.subTest(message=message):
+				order = make_print_order([{"qty": 100, **(row or {})}], **values)
+				self.assertRaisesRegex(frappe.ValidationError, message, order.insert)
+
+		assert_invalid("Qty must be greater than 0", {"qty": 0})
+		assert_invalid("Image Dimensions cannot be empty", {"design_height": 0})
+		assert_invalid("Wastage cannot be greater than", {"per_wastage": 21})
+		assert_invalid("is not a Ready Fabric Item", fabric_item=GREIGE_FABRIC)
+		assert_invalid("is not a Print Process Item", process_item=SOFTENER)
+		assert_invalid("Delivery Date cannot be before Order Date", delivery_date=add_days(nowdate(), -1))
+
+		order = make_print_order([{"qty": 100}], process_item=None)
+		self.assertRaisesRegex(frappe.ValidationError, "Process Item is mandatory", order.submit)
+
+	def test_start_print_order(self):
+		add_stock(READY_FABRIC, 200)
+		make_item_price(READY_FABRIC, PRICE_LIST, 40)
+		make_print_pricing_rule(100)
+
+		order = make_print_order([{"qty": 100, "per_wastage": 20}, {"qty": 50, "design_height": 30}])
+		order.submit()
+		self.assertEqual(order.status, "Not Started")
+
+		start_print_order(order.name, fabric_transfer_qty=175)
+		order.reload()
+		self.assertEqual(
+			(order.status, order.per_ordered, order.per_work_ordered, order.fabric_transfer_status),
+			("To Produce", 100, 100, "Transferred"),
+		)
+		self.assertTrue(order.items_created)
+
+		design = frappe.get_doc("Item", order.items[0].item_code)
+		self.assertEqual((design.textile_item_type, design.fabric_item), ("Printed Design", READY_FABRIC))
+		bom_items = [d.item_code for d in frappe.get_doc("BOM", order.items[0].design_bom).items]
+		self.assertEqual(bom_items, [READY_FABRIC, PRINT_PROCESS])
+
+		sales_order = frappe.get_doc("Sales Order", {"customer": CUSTOMER, "docstatus": 1, "name": ["in",
+			frappe.get_all("Sales Order Item", {"print_order": order.name}, pluck="parent")]})
+		# Fabric and printing
+		self.assertEqual([(d.qty, d.price_list_rate, d.warehouse) for d in sales_order.items], [
+			(100, 140, FG_WAREHOUSE),
+			(50, 140, FG_WAREHOUSE),
+		])
+
+		work_orders = get_work_orders(order)
+		self.assertCountEqual([(d.production_item, d.qty) for d in work_orders], [
+			(order.items[0].item_code, 100),
+			(order.items[1].item_code, 50),
+		])
+
+		transfer = frappe.get_doc("Stock Entry", {"print_order": order.name, "docstatus": 1})
+		row = transfer.items[0]
+		self.assertEqual(
+			(row.item_code, row.qty, row.s_warehouse, row.t_warehouse),
+			(READY_FABRIC, 175, FABRIC_WAREHOUSE, WIP_WAREHOUSE),
+		)
+
+	def test_not_enough_fabric(self):
+		order = make_print_order([{"qty": 100}])
+		order.submit()
+		self.assertRaisesRegex(frappe.ValidationError, "Not enough Ready Fabric", start_print_order, order.name,
+			fabric_transfer_qty=100)
+
+	def test_repeat_order_uses_the_same_design_item_and_bom(self):
+		design_image = make_design_image(width=50, height=45)
+		row = {"qty": 100, "design_image": design_image, "design_width": 0, "design_height": 0}
+
+		first_order = make_print_order([row])
+		first_order.submit()
+		self.assertEqual((first_order.items[0].design_width, first_order.items[0].design_height), (50, 45))
+		start_print_order(first_order.name)
+		first_order.reload()
+
+		repeat_order = make_print_order([row])
+		repeat_order.submit()
+		self.assertTrue(repeat_order.items_created)
+		self.assertEqual(
+			(repeat_order.items[0].item_code, repeat_order.items[0].design_bom),
+			(first_order.items[0].item_code, first_order.items[0].design_bom),
+		)
+
+		# Another process needs another BOM
+		make_component_bom(SOFTENER)
+		other_order = make_print_order([row], softener_item=SOFTENER)
+		other_order.submit()
+		self.assertEqual(other_order.items[0].item_code, first_order.items[0].item_code)
+		self.assertFalse(other_order.items[0].design_bom)
+
+	def test_component_without_bom(self):
+		order = make_print_order([{"qty": 100}], softener_item=SOFTENER)
+		order.submit()
+		self.assertRaisesRegex(frappe.ValidationError, "does not have a Default BOM", start_print_order, order.name)
+
+	def test_close_and_reopen(self):
+		order = make_print_order([{"qty": 100}])
+		order.submit()
+		start_print_order(order.name)
+
+		update_status(order.name, "Closed")
+		order.reload()
+		self.assertEqual((order.status, order.production_status), ("Closed", "Not Applicable"))
+		self.assertEqual([d.status for d in get_work_orders(order)], ["Stopped"])
+		frappe.db.savepoint("before_cancel")
+		self.assertRaisesRegex(frappe.ValidationError, "Re-open to cancel", order.cancel)
+		frappe.db.rollback(save_point="before_cancel")
+
+		update_status(order.name, "Re-Opened")
+		order.reload()
+		self.assertEqual((order.status, order.production_status), ("To Produce", "To Produce"))
+		self.assertNotIn("Stopped", [d.status for d in get_work_orders(order)])
+
+
+def make_print_order(items, **values):
+	return make_order("Print Order", **{
+		"fabric_item": READY_FABRIC,
+		"process_item": PRINT_PROCESS,
+		"items": [{
+			"design_name": f"_Test Design {idx}",
+			"design_width": 50,
+			"design_height": 45,
+			"uom": "Meter",
+			"qty_type": "Print Qty",
+			"length_uom": "Meter",
+			"stock_uom": "Meter",
+			**row,
+		} for idx, row in enumerate(items, start=1)],
+		**values,
+	})
+
+
+def make_print_pricing_rule(base_rate):
+	frappe.get_doc({
+		"doctype": "Print Pricing Rule",
+		"print_pricing_rule_name": "_Test Print Order Rate",
+		"price_list": PRICE_LIST,
+		"type": "Base Rate",
+		"value": base_rate,
+		"customer_group": "",
+	}).insert()
+
+
+def get_work_orders(order):
+	return frappe.get_all("Work Order", filters={"print_order": order.name, "docstatus": 1},
+		fields=["name", "production_item", "qty", "status"])
