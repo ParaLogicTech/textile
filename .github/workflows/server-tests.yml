@@ -143,6 +143,66 @@ jobs:
             cat "$f"
           done
 
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    # As in the frappe fork's CI, only version-15's runs (pushes, the weekly run) collect coverage
+    env:
+      WITH_COVERAGE: ${{ github.ref == 'refs/heads/version-15' && github.event_name != 'pull_request' }}
+
+    services:
+      mariadb:
+        image: mariadb:10.6.24
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
+
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+
+      - name: Setup Bench
+        uses: ./.github/actions/setup-bench
+        with:
+          frappe_repo: ${{ inputs.frappe_repo }}
+          frappe_branch: ${{ inputs.frappe_branch }}
+          crm_repo: ${{ inputs.crm_repo }}
+          crm_branch: ${{ inputs.crm_branch }}
+          erpnext_repo: ${{ inputs.erpnext_repo }}
+          erpnext_branch: ${{ inputs.erpnext_branch }}
+          github_token: ${{ github.token }}
+
+      - name: Run Tests
+        working-directory: /home/runner/frappe-bench
+        run: |
+          bench --site test_site set-config allow_tests true
+          bench --site test_site run-tests --app textile ${{ env.WITH_COVERAGE == 'true' && '--coverage' || '' }}
+
+      # Bench runs commands from sites/, so that's where coverage.xml is written.
+      # Not failing the job on upload errors: a Codecov outage shouldn't turn the tests red.
+      - name: Upload Coverage
+        if: ${{ env.WITH_COVERAGE == 'true' }}
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: /home/runner/frappe-bench/sites/coverage.xml
+          fail_ci_if_error: false
+
+      - name: Show bench output
+        if: ${{ always() }}
+        run: |
+          # an earlier failure has no bench output to show
+          cd /home/runner/frappe-bench 2>/dev/null || exit 0
+          cat bench_start.log || true
+          for f in logs/*.log*; do
+            echo "Printing log: $f"
+            cat "$f"
+          done
+
   # Updates a site from the code before the change to the code after it, as a deploy does: a site installed from
   # the base commit, then migrated on this commit. This runs the new patches and syncs changed DocTypes over an
   # existing schema, which the install job can't check (a fresh install marks every patch as done).

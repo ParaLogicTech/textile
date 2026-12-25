@@ -33,8 +33,11 @@ use erpnext, crm and frappe, never an app above it.
 - **Style**: tabs, double quotes. ruff `check --fix` and ESLint (with ESLint Stylistic) fix `.py` and `.js` files but
   don't reformat them. Run `pre-commit install` once per checkout. Code conventions (comments, names, rounding, form
   scripts, …) follow [erpnext's `AGENTS.md`](https://github.com/ParaLogicTech/erpnext/blob/version-15/AGENTS.md#conventions).
-- **Tests**: the test suite is outdated and not run in CI. Don't rely on it to verify a change: check it on a site
-  with textile installed, with console scripts that roll back and in the Desk.
+- **Tests**: add or update tests for changes to orders, items, pricing rules and process rules. Extend
+  `TextileTestCase` (`textile/tests/utils.py`), which has fabrics, a design and process items to test with. A test goes
+  in the test module of the DocType it's about, or in `textile/tests/`. Run them with
+  `bench --site <test-site> run-tests --app textile` on a site with only textile and the apps it needs, never on a copy
+  of a client's site. The tests don't cover everything yet: also check a change in the Desk.
 - **Patches** go in `textile/patches.txt` and must be idempotent. Keep old patches.
 - **DocType changes**: save through the Desk or `bench console` in developer mode, which exports the JSON. Don't
   hand-edit DocType JSON.

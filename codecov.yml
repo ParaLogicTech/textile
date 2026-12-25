@@ -1,0 +1,12 @@
+# Coverage is collected on version-15's runs only, not on PRs (see server-tests.yml), and reported, not enforced
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+# No PR comments: the statuses and app.codecov.io show the coverage
+comment: false
