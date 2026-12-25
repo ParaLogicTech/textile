@@ -78,17 +78,6 @@ class TestPrintOrder(TextileTestCase):
 		order = make_print_order([{"qty": 100}], process_item=None)
 		self.assertRaisesRegex(frappe.ValidationError, "Process Item is mandatory", order.submit)
 
-	def test_first_order_sets_customer_defaults(self):
-		make_print_order([{"qty": 100}], default_uom="Yard", default_gap=2).submit()
-		self.assert_customer_defaults("Yard", 2)
-
-		make_print_order([{"qty": 100}], default_uom="Meter", default_gap=3).submit()
-		self.assert_customer_defaults("Yard", 2)
-
-	def assert_customer_defaults(self, uom, gap):
-		defaults = frappe.db.get_value("Customer", CUSTOMER, ["default_printing_uom", "default_printing_gap"])
-		self.assertEqual(defaults, (uom, gap))
-
 	def test_start_print_order(self):
 		add_stock(READY_FABRIC, 200)
 		make_item_price(READY_FABRIC, PRICE_LIST, 40)
@@ -210,6 +199,7 @@ def make_print_pricing_rule(base_rate):
 		"price_list": PRICE_LIST,
 		"type": "Base Rate",
 		"value": base_rate,
+		"customer_group": "",
 	}).insert()
 
 

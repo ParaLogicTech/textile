@@ -46,6 +46,9 @@ class TextileTestCase(FrappeTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 
+		# The company's currency, so that Sales Orders don't need an exchange rate
+		frappe.db.set_value("Customer", CUSTOMER, {"default_currency": "INR", "default_price_list": PRICE_LIST})
+
 		make_fabric(GREIGE_FABRIC, "Greige Fabric")
 		make_fabric(READY_FABRIC, "Ready Fabric", fabric_item=GREIGE_FABRIC)
 		make_textile_item(PRINTED_DESIGN, "Printed Design", fabric_item=READY_FABRIC, stock_uom="Meter")
