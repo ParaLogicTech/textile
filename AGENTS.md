@@ -30,8 +30,9 @@ use erpnext, crm and frappe, never an app above it.
 ## Rules for changes
 
 - **Branch** from `version-15` and target `version-15` in pull requests.
-- **Style**: tabs and double quotes in new code. Code conventions (comments, names, rounding, form scripts, …)
-  follow [erpnext's `AGENTS.md`](https://github.com/ParaLogicTech/erpnext/blob/version-15/AGENTS.md#conventions).
+- **Style**: tabs, double quotes. ruff `check --fix` and ESLint (with ESLint Stylistic) fix `.py` and `.js` files but
+  don't reformat them. Run `pre-commit install` once per checkout. Code conventions (comments, names, rounding, form
+  scripts, …) follow [erpnext's `AGENTS.md`](https://github.com/ParaLogicTech/erpnext/blob/version-15/AGENTS.md#conventions).
 - **Tests**: the test suite is outdated and not run in CI. Don't rely on it to verify a change: check it on a site
   with textile installed, with console scripts that roll back and in the Desk.
 - **Patches** go in `textile/patches.txt` and must be idempotent. Keep old patches.
