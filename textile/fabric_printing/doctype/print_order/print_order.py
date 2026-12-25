@@ -1189,7 +1189,7 @@ def validate_transaction_against_print_order(doc):
 
 
 @frappe.whitelist()
-def get_order_defaults_from_customer(customer):
+def get_order_defaults_from_customer(customer: str):
 	customer_defaults = frappe.db.get_value("Customer", customer, list(default_fields_map), as_dict=1)
 	if not customer_defaults:
 		frappe.throw(_("Customer {0} not found").format(customer))
