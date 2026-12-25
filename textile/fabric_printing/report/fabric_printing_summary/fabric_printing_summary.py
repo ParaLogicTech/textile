@@ -1,7 +1,8 @@
-from typing import ClassVar
-
 # Copyright (c) 2023, ParaLogic and contributors
 # For license information, please see license.txt
+
+from typing import ClassVar
+
 import frappe
 from frappe import _
 from frappe.utils import cstr, flt, getdate
