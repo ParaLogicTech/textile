@@ -48,8 +48,9 @@ class TextileTestCase(FrappeTestCase):
 		cls.addClassCleanup(frappe.clear_cache)
 		super().setUpClass()
 
-		# The company's currency, so that Sales Orders don't need an exchange rate
+		# New Sales Orders start with these. In the company's currency, they don't need an exchange rate.
 		frappe.db.set_default("currency", "INR")
+		frappe.db.set_default("selling_price_list", PRICE_LIST)
 		frappe.db.set_value("Customer", CUSTOMER, {"default_currency": "INR", "default_price_list": PRICE_LIST})
 		frappe.db.set_single_value("Manufacturing Settings", "auto_submit_work_order", 1)
 

@@ -166,7 +166,9 @@ class TestPrintOrder(TextileTestCase):
 		order.reload()
 		self.assertEqual((order.status, order.production_status), ("Closed", "Not Applicable"))
 		self.assertEqual([d.status for d in get_work_orders(order)], ["Stopped"])
+		frappe.db.savepoint("before_cancel")
 		self.assertRaisesRegex(frappe.ValidationError, "Re-open to cancel", order.cancel)
+		frappe.db.rollback(save_point="before_cancel")
 
 		update_status(order.name, "Re-Opened")
 		order.reload()

@@ -80,7 +80,9 @@ class TestPretreatmentOrder(TextileTestCase):
 		update_status(order.name, "Closed")
 		order.reload()
 		self.assertEqual((order.status, order.production_status), ("Closed", "Not Applicable"))
+		frappe.db.savepoint("before_cancel")
 		self.assertRaisesRegex(frappe.ValidationError, "Re-open to cancel", order.cancel)
+		frappe.db.rollback(save_point="before_cancel")
 
 		update_status(order.name, "Re-Opened")
 		order.reload()
