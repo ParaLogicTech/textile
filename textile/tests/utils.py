@@ -51,6 +51,7 @@ class TextileTestCase(FrappeTestCase):
 		# The company's currency, so that Sales Orders don't need an exchange rate
 		frappe.db.set_default("currency", "INR")
 		frappe.db.set_value("Customer", CUSTOMER, {"default_currency": "INR", "default_price_list": PRICE_LIST})
+		frappe.db.set_single_value("Manufacturing Settings", "auto_submit_work_order", 1)
 
 		make_fabric(GREIGE_FABRIC, "Greige Fabric")
 		make_fabric(READY_FABRIC, "Ready Fabric", fabric_item=GREIGE_FABRIC)
@@ -98,7 +99,7 @@ def make_textile_item(item_code, textile_item_type, **values):
 def make_component_bom(component):
 	"""Process components are made from a chemical, one for one"""
 	make_item(CHEMICAL, {"item_group": "_Test Item Group", "stock_uom": "Meter", "is_stock_item": 1})
-	return make_bom(item=component, raw_materials=[CHEMICAL], rate=1)
+	return make_bom(item=component, raw_materials=[CHEMICAL], rate=1, currency="INR")
 
 
 def make_order(doctype, **values):
