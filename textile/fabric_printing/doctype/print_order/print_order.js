@@ -638,7 +638,9 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 			},
 			callback: (r) => {
 				if (r.message) {
-					this.frm.set_value(r.message);
+					// For new rows only: set_value would change the rows already there
+					Object.assign(this.frm.doc, r.message);
+					this.frm.refresh_fields();
 				}
 			},
 		});
