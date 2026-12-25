@@ -1,0 +1,9 @@
+name: CodeQL config
+
+queries:
+  # Frappe SQL-injection queries, shared by ParaLogic's apps
+  - uses: ParaLogicTech/frappe-codeql/frappe-sql-injection@main
+
+paths-ignore:
+  # unit tests don't run on sites (Semgrep's frappe rules skip them too)
+  - "**/test_*.py"
