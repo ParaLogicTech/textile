@@ -4,7 +4,8 @@ from frappe.tests.utils import FrappeTestCase
 
 CUSTOMER = "_Test Customer"
 CUSTOMER_GROUP = "_Test Customer Group"
-PRICE_LIST = "Standard Selling"
+PRICE_LIST = "_Test Price List"
+OTHER_PRICE_LIST = "_Test Price List 2"
 
 FABRIC_MATERIAL = "Cotton"
 FABRIC_TYPE = "Satin"
@@ -17,6 +18,7 @@ PRINTED_DESIGN = "_Test Textile Printed Design"
 
 PRINT_PROCESS = "_Test Textile Print Process"
 COATED_PRINT_PROCESS = "_Test Textile Coated Print Process"
+COATED_AND_SOFTENED_PRINT_PROCESS = "_Test Textile Coated and Softened Print Process"
 COATING = "_Test Textile Coating"
 SOFTENER = "_Test Textile Softener"
 SINGEING = "_Test Textile Singeing"
@@ -38,6 +40,8 @@ class TextileTestCase(FrappeTestCase):
 
 		make_textile_item(PRINT_PROCESS, "Print Process", is_stock_item=0, softener_item_required=1)
 		make_textile_item(COATED_PRINT_PROCESS, "Print Process", is_stock_item=0, coating_item_required=1)
+		make_textile_item(COATED_AND_SOFTENED_PRINT_PROCESS, "Print Process", is_stock_item=0, coating_item_required=1,
+			softener_item_required=1)
 		make_textile_item(COATING, "Process Component", process_component="Coating")
 		make_textile_item(SOFTENER, "Process Component", process_component="Softener")
 		make_textile_item(SINGEING, "Process Component", process_component="Singeing")

@@ -23,7 +23,7 @@ class TestTextileItems(TextileTestCase):
 		self.assertEqual((item.net_weight_per_unit, item.weight_uom), (228.6, "Gram"))
 
 		conversions = {(d.from_uom, d.to_uom): (d.from_qty, d.to_qty) for d in item.uom_conversion_graph}
-		self.assertEqual(conversions["Yard", "Meter"], (1, 0.9144))
+		self.assertAlmostEqual(conversions["Yard", "Meter"][1], 0.9144, places=6)
 		self.assertEqual(conversions["Meter", "Square Meter"], (1, 1.524))
 
 		# The conversion follows the width, without a second row

@@ -9,6 +9,7 @@ from textile.fabric_printing.doctype.print_process_rule.print_process_rule impor
 )
 from textile.tests.utils import (
 	BLEACHING,
+	COATED_AND_SOFTENED_PRINT_PROCESS,
 	COATED_PRINT_PROCESS,
 	COATING,
 	DESIZING,
@@ -36,8 +37,8 @@ class TestPrintProcessRules(TextileTestCase):
 		self.assertEqual(get_print_process_values(READY_FABRIC).process_item, PRINT_PROCESS)
 
 	def test_other_rules_fill_in_components_the_process_needs(self):
-		make_print_rule("All", process_item=PRINT_PROCESS, coating_item_required=1, coating_item=COATING,
-			softener_item_required=1, softener_item=SOFTENER)
+		make_print_rule("All", process_item=COATED_AND_SOFTENED_PRINT_PROCESS, coating_item=COATING,
+			softener_item=SOFTENER, coating_item_required=1, softener_item_required=1)
 		make_print_rule("Material", process_item=COATED_PRINT_PROCESS, fabric_material=FABRIC_MATERIAL)
 
 		values = get_print_process_values(READY_FABRIC)

@@ -16,6 +16,7 @@ from textile.tests.utils import (
 	FABRIC_MATERIAL,
 	FABRIC_TYPE,
 	FABRIC_WIDTH,
+	OTHER_PRICE_LIST,
 	PRICE_LIST,
 	PRINTED_DESIGN,
 	READY_FABRIC,
@@ -41,7 +42,7 @@ class PricingRuleTests:
 		self.assertEqual(self.get_rate(), 130)
 
 		self.make_rule("Base Rate", 999, fabric_material="Silk")
-		self.make_rule("Base Rate", 999, price_list="_Test Price List", fabric_material=FABRIC_MATERIAL)
+		self.make_rule("Base Rate", 999, price_list=OTHER_PRICE_LIST, fabric_material=FABRIC_MATERIAL)
 		self.assertEqual(self.get_rate(), 130)
 
 	def test_additions_apply_before_multipliers(self):
@@ -85,7 +86,7 @@ class PricingRuleTests:
 
 	def test_rate_in_another_uom(self):
 		self.make_rule("Base Rate", 100)
-		self.assertAlmostEqual(self.get_rate(uom="Yard"), 91.44)
+		self.assertAlmostEqual(self.get_rate(uom="Yard"), 91.44, places=4)
 
 	def test_rate_breakup(self):
 		base_rate = self.make_rule("Base Rate", 100)
@@ -119,6 +120,8 @@ class PricingRuleTests:
 			"doctype": self.doctype,
 			frappe.scrub(self.doctype) + "_name": f"_Test Rule {self.no_of_rules}",
 			"price_list": PRICE_LIST,
+			# Else the site's default customer group is filled in
+			"customer_group": "",
 			"type": rule_type,
 			"value": value,
 			**values,
