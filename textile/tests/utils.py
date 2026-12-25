@@ -2,6 +2,7 @@ import io
 
 import frappe
 from erpnext.manufacturing.doctype.production_plan.test_production_plan import make_bom
+from erpnext.manufacturing.doctype.work_order.work_order import make_stock_entry as make_work_order_stock_entry
 from erpnext.stock.doctype.item.test_item import make_item
 from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 from frappe.tests.utils import FrappeTestCase
@@ -12,6 +13,7 @@ COMPANY = "_Test Company"
 FABRIC_WAREHOUSE = "_Test Warehouse - _TC"
 WIP_WAREHOUSE = "_Test Warehouse 1 - _TC"
 FG_WAREHOUSE = "_Test Warehouse 2 - _TC"
+REJECTED_WAREHOUSE = "_Test Rejected Warehouse - _TC"
 
 CUSTOMER = "_Test Customer"
 CUSTOMER_GROUP = "_Test Customer Group"
@@ -36,6 +38,9 @@ SINGEING = "_Test Textile Singeing"
 DESIZING = "_Test Textile Desizing"
 BLEACHING = "_Test Textile Bleaching"
 CHEMICAL = "_Test Textile Chemical"
+
+FABRIC_PRINTER = "_Test Fabric Printer"
+PACKAGE_TYPE = "_Test Fabric Roll"
 
 
 class TextileTestCase(FrappeTestCase):
@@ -120,6 +125,36 @@ def make_order(doctype, **values):
 
 def add_stock(item_code, qty):
 	make_stock_entry(item_code=item_code, target=FABRIC_WAREHOUSE, qty=qty, basic_rate=10)
+
+
+def produce(order, qty):
+	"""Makes this much of each of the order's items"""
+	args = None
+	if order.doctype == "Print Order":
+		args = {"fabric_printer": get_or_insert("Fabric Printer", FABRIC_PRINTER, "printer_name")}
+
+	for work_order in get_work_order_names(order):
+		make_work_order_stock_entry(work_order, "Manufacture", qty, auto_submit=True, args=args)
+
+	order.reload()
+
+
+def get_work_order_names(order):
+	return frappe.get_all("Work Order", {frappe.scrub(order.doctype): order.name, "docstatus": 1}, pluck="name")
+
+
+def pack(packing_slip, qty):
+	"""Submits a mapped Packing Slip for one item"""
+	packing_slip.package_type = get_or_insert("Package Type", PACKAGE_TYPE, "package_type_name", package_uom="Nos", weight_uom="Kg")
+	packing_slip.items[0].qty = qty
+	return packing_slip.submit()
+
+
+def get_or_insert(doctype, name, name_field, **values):
+	if not frappe.db.exists(doctype, name):
+		frappe.get_doc({"doctype": doctype, name_field: name, **values}).insert()
+
+	return name
 
 
 def make_design_image(width, height):

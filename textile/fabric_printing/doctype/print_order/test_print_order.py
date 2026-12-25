@@ -4,6 +4,10 @@ from frappe.utils import add_days, nowdate
 
 from textile.fabric_printing.doctype.print_order.print_order import (
 	get_order_defaults_from_customer,
+	make_delivery_note,
+	make_fabric_reconciliation_entry,
+	make_packing_slip,
+	make_sales_invoice,
 	start_print_order,
 	update_status,
 )
@@ -15,6 +19,7 @@ from textile.tests.utils import (
 	PRICE_LIST,
 	PRINT_PROCESS,
 	READY_FABRIC,
+	REJECTED_WAREHOUSE,
 	SOFTENER,
 	WIP_WAREHOUSE,
 	TextileTestCase,
@@ -22,6 +27,8 @@ from textile.tests.utils import (
 	make_component_bom,
 	make_design_image,
 	make_order,
+	pack,
+	produce,
 )
 
 
@@ -153,6 +160,60 @@ class TestPrintOrder(TextileTestCase):
 			(READY_FABRIC, 175, FABRIC_WAREHOUSE, WIP_WAREHOUSE),
 		)
 
+	def test_produce_pack_deliver_and_bill(self):
+		order = make_started_print_order(100)
+
+		produce(order, 60)
+		self.assertEqual((order.per_produced, order.production_status, order.packing_status),
+			(60, "To Produce", "To Pack"))
+		produce(order, 40)
+		self.assertEqual((order.production_status, order.status), ("Produced", "To Deliver"))
+
+		self.assertRaisesRegex(frappe.ValidationError, "no packed Sales Orders", make_delivery_note, order.name)
+
+		pack(make_packing_slip(order.name), 60)
+		order.reload()
+		self.assertEqual((order.per_packed, order.packing_status), (60, "To Pack"))
+
+		# Only what is packed
+		delivery_note = make_delivery_note(order.name)
+		self.assertEqual([d.qty for d in delivery_note.items], [60])
+		delivery_note.submit()
+		order.reload()
+		self.assertEqual((order.per_delivered, order.delivery_status), (60, "To Deliver"))
+
+		packing_slip = make_packing_slip(order.name)
+		self.assertEqual(packing_slip.items[0].qty, 40)
+		pack(packing_slip, 40)
+		make_delivery_note(order.name).submit()
+		order.reload()
+		self.assertEqual((order.packing_status, order.delivery_status, order.status),
+			("Packed", "Delivered", "Completed"))
+
+		invoice = make_sales_invoice(order.name)
+		self.assertCountEqual([(d.qty, d.rate, d.print_order) for d in invoice.items], [
+			(60, 140, order.name),
+			(40, 140, order.name),
+		])
+
+	def test_shrinkage_and_rejection(self):
+		order = make_started_print_order(100)
+		produce(order, 100)
+		pack(make_packing_slip(order.name), 85)
+
+		rejection = make_fabric_reconciliation_entry(order.name, "Material Transfer")
+		rejection.items[0].update({"qty": 10, "t_warehouse": REJECTED_WAREHOUSE})
+		rejection.submit()
+		order.reload()
+		self.assertEqual((order.per_rejected, order.packing_status), (10, "To Pack"))
+
+		# What is left
+		shrinkage = make_fabric_reconciliation_entry(order.name, "Material Issue")
+		self.assertEqual(shrinkage.items[0].qty, 5)
+		shrinkage.submit()
+		order.reload()
+		self.assertEqual((order.per_shrinked, order.per_packed, order.packing_status), (5, 85, "Packed"))
+
 	def test_not_enough_fabric(self):
 		order = make_print_order([{"qty": 100}])
 		order.submit()
@@ -224,6 +285,18 @@ def make_print_order(items, **values):
 		} for idx, row in enumerate(items, start=1)],
 		**values,
 	})
+
+
+def make_started_print_order(qty):
+	add_stock(READY_FABRIC, qty)
+	make_item_price(READY_FABRIC, PRICE_LIST, 40)
+	make_print_pricing_rule(100)
+
+	order = make_print_order([{"qty": qty}], packing_slip_required=1)
+	order.submit()
+	start_print_order(order.name, fabric_transfer_qty=qty)
+	order.reload()
+	return order
 
 
 def make_print_pricing_rule(base_rate):
