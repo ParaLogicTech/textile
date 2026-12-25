@@ -12,7 +12,7 @@ import os
 import mimetypes
 
 
-@frappe.whitelist()
+@frappe.whitelist(allow_website=True)
 def get_rotated_image(file, get_path=False):
 	if not file:
 		frappe.throw(_("File URL not provided"))
