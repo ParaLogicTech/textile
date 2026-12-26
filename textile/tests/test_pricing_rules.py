@@ -9,6 +9,7 @@ from textile.fabric_printing.doctype.print_pricing_rule.print_pricing_rule impor
 	get_printing_rate,
 	get_printing_rate_breakup,
 )
+from textile.overrides.item_details_hooks import get_price_list_rate
 from textile.tests.utils import (
 	CUSTOMER,
 	CUSTOMER_GROUP,
@@ -150,3 +151,27 @@ class TestPretreatmentPricingRules(PricingRuleTests, TextileTestCase):
 	fixed_rate_field = "is_fixed_pretreatment_rate"
 	get_rate_method = staticmethod(get_pretreatment_rate)
 	get_rate_breakup = staticmethod(get_pretreatment_rate_breakup)
+
+
+class TestPrintedDesignPrice(TextileTestCase):
+	def test_with_and_without_customer(self):
+		make_item_price(READY_FABRIC, PRICE_LIST, 40)
+		for customer_group, rate in (("", 100), (CUSTOMER_GROUP, 80)):
+			frappe.get_doc({
+				"doctype": "Print Pricing Rule",
+				"print_pricing_rule_name": f"_Test Printed Design Rate {rate}",
+				"price_list": PRICE_LIST,
+				"type": "Base Rate",
+				"value": rate,
+				"customer_group": customer_group,
+			}).insert()
+
+		for values, rate in (
+			({}, 140),
+			({"quotation_to": "Lead", "party_name": "_Test Lead"}, 140),
+			({"quotation_to": "Customer", "party_name": CUSTOMER}, 120),
+			({"customer": CUSTOMER}, 120),
+		):
+			with self.subTest(values=values):
+				args = frappe._dict(values, selling_or_buying="selling", uom="Meter")
+				self.assertEqual(get_price_list_rate(PRINTED_DESIGN, PRICE_LIST, args), rate)

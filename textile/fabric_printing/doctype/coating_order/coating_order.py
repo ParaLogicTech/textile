@@ -190,7 +190,13 @@ class CoatingOrder(TextileOrder):
 
 
 @frappe.whitelist()
-def get_fabric_item_details(fabric_item, get_coating_item=True, company=None, customer=None, fabric_warehouse=None):
+def get_fabric_item_details(
+	fabric_item: str | None,
+	get_coating_item: bool | None = True,
+	company: str | None = None,
+	customer: str | None = None,
+	fabric_warehouse: str | None = None,
+):
 	from textile.fabric_printing.doctype.print_process_rule.print_process_rule import get_print_process_values
 	from textile.utils import get_fabric_item_details
 
@@ -210,7 +216,7 @@ def get_fabric_item_details(fabric_item, get_coating_item=True, company=None, cu
 
 
 @frappe.whitelist()
-def get_fabric_item_defaults(company, fabric_item=None):
+def get_fabric_item_defaults(company: str | None, fabric_item: str | None = None):
 	out = frappe._dict()
 
 	warehouses = get_default_warehouses({
@@ -236,7 +242,7 @@ def get_fabric_item_defaults(company, fabric_item=None):
 
 
 @frappe.whitelist()
-def get_default_coating_bom(coating_item, throw=False):
+def get_default_coating_bom(coating_item: str | None, throw: bool | None = False):
 	coating_bom = None
 
 	if coating_item:
@@ -257,7 +263,7 @@ def get_default_coating_bom(coating_item, throw=False):
 
 
 @frappe.whitelist()
-def stop_unstop(coating_order, status):
+def stop_unstop(coating_order: str, status: str):
 	""" Called from client side on Stop/Unstop event"""
 
 	if not frappe.has_permission("Coating Order", "write"):
@@ -275,7 +281,7 @@ def stop_unstop(coating_order, status):
 
 
 @frappe.whitelist()
-def make_stock_entry_from_coating_order(coating_order_id, qty):
+def make_stock_entry_from_coating_order(coating_order_id: str, qty: float | None):
 	frappe.has_permission("Coating Order", "write", throw=True)
 
 	coating_order_doc = frappe.get_doc("Coating Order", coating_order_id)

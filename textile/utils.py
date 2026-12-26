@@ -59,7 +59,7 @@ def is_row_return_fabric(doc, row):
 
 
 @frappe.whitelist()
-def get_fabric_item_details(fabric_item):
+def get_fabric_item_details(fabric_item: str | None):
 	out = frappe._dict()
 
 	fabric_doc = frappe.get_cached_doc("Item", fabric_item) if fabric_item else frappe._dict()

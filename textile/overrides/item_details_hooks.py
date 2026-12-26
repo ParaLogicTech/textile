@@ -48,7 +48,9 @@ def get_price_list_rate(item_code, price_list, args):
 		return
 
 	item = frappe.get_cached_doc("Item", item_code)
-	customer = args.get("customer") or (args.get("quotation_to") == "Customer" and args.get("party_name"))
+	customer = args.get("customer")
+	if not customer and args.get("quotation_to") == "Customer":
+		customer = args.get("party_name")
 
 	if item.textile_item_type == "Printed Design":
 		printing_rate = get_printing_rate(item_code, price_list, customer=customer,

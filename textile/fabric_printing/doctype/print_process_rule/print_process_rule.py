@@ -193,7 +193,15 @@ def clear_print_process_rule_cache():
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def paper_item_query(doctype, txt, searchfield, start, page_len, filters, as_dict=False):
+def paper_item_query(
+	doctype: str,
+	txt: str,
+	searchfield: str,
+	start: int,
+	page_len: int,
+	filters: dict | None,
+	as_dict: bool = False,
+):
 	from erpnext.controllers.queries import item_query
 
 	if not filters:
