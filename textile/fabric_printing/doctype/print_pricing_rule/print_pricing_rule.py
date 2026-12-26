@@ -5,7 +5,7 @@ import frappe
 from erpnext.stock.doctype.item.item import convert_item_uom_for
 from frappe.utils import flt
 
-from textile.controllers.textile_pricing_rule import TextilePricingRule
+from textile.controllers.textile_pricing_rule import TextilePricingRule, check_rate_permission, get_fabric_rate
 
 
 class PrintPricingRule(TextilePricingRule):
@@ -21,7 +21,6 @@ class PrintPricingRule(TextilePricingRule):
 		return frappe.get_cached_value("Customer", customer, "is_fixed_printing_rate")
 
 
-@frappe.whitelist()
 def get_printing_rate(
 	design_item: str,
 	price_list: str | None,
@@ -47,7 +46,7 @@ def get_printing_rate(
 
 @frappe.whitelist()
 def get_printing_rate_breakup(item_code: str, price_list: str | None, customer: str | None = None):
-	from textile.controllers.textile_pricing_rule import get_fabric_rate
+	check_rate_permission("Print Pricing Rule")
 
 	item = frappe.get_cached_doc("Item", item_code)
 	if item.textile_item_type == "Printed Design":

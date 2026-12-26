@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 import frappe
 from frappe import _
-from frappe.core.doctype.file.utils import delete_file, get_local_image
+from frappe.core.doctype.file.utils import delete_file, find_file_by_url, get_local_image
 from frappe.utils import cint
 from frappe.utils.user import is_website_user
 from werkzeug.utils import send_file
@@ -22,17 +22,34 @@ def get_rotated_image(file: str, get_path: bool | None = False):
 		raise frappe.DoesNotExistError
 
 	file_doc = frappe.get_doc("File", file_id)
-	if file_doc.is_private and is_website_user():
+	if file_doc.is_private and not can_read_image(file_doc):
 		file_doc.raise_no_permission_to("read")
 
-	rotated_image_url = get_rotated_image_url(file)
-	if not rotated_image_url or not is_rotated_image_current(file, rotated_image_url):
-		rotated_image_url = save_rotated_image_file(file, file_doc)
-
+	rotated_image_url = get_or_make_rotated_image(file)
 	if cint(get_path):
 		return rotated_image_url
 
 	return send_rotated_image(rotated_image_url)
+
+
+def can_read_image(file_doc):
+	if is_website_user():
+		return False
+
+	# Reading one of the documents it's attached to is enough. An image can have hundreds of Files, so try this one first
+	return file_doc.is_downloadable() or bool(find_file_by_url(file_doc.file_url))
+
+
+def get_or_make_rotated_image(file):
+	file_id = get_file_id(file)
+	if not file_id:
+		raise frappe.DoesNotExistError
+
+	rotated_image_url = get_rotated_image_url(file)
+	if not rotated_image_url or not is_rotated_image_current(file, rotated_image_url):
+		rotated_image_url = save_rotated_image_file(file, frappe.get_doc("File", file_id))
+
+	return rotated_image_url
 
 
 def send_rotated_image(rotated_image_url):

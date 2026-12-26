@@ -138,7 +138,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 	get_fabric_item_defaults() {
 		if (this.frm.doc.company) {
 			return frappe.call({
-				method: "textile.fabric_printing.doctype.coating_order.coating_order.get_fabric_item_defaults",
+				method: "textile.fabric_printing.doctype.coating_order.coating_order.get_fabric_item_defaults_for_form",
 				args: {
 					company: this.frm.doc.company,
 					fabric_item: this.frm.doc.fabric_item,
@@ -155,7 +155,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 	get_fabric_item_details() {
 		if (this.frm.doc.fabric_item) {
 			return this.frm.call({
-				method: "textile.fabric_printing.doctype.coating_order.coating_order.get_fabric_item_details",
+				method: "textile.fabric_printing.doctype.coating_order.coating_order.get_fabric_item_details_for_form",
 				args: {
 					fabric_item: this.frm.doc.fabric_item,
 					get_coating_item: 1,
@@ -174,7 +174,7 @@ textile.CoatingOrder = class CoatingOrder extends textile.TextileOrder {
 	get_default_coating_bom() {
 		if (this.frm.doc.coating_item) {
 			return this.frm.call({
-				method: "textile.fabric_printing.doctype.coating_order.coating_order.get_default_coating_bom",
+				method: "textile.fabric_printing.doctype.coating_order.coating_order.get_default_coating_bom_for_form",
 				args: {
 					coating_item: this.frm.doc.coating_item,
 				},

@@ -5,6 +5,7 @@ import copy
 
 import frappe
 from erpnext.manufacturing.doctype.work_order.work_order import get_default_warehouses
+from erpnext.permissions import check_form_permission
 from erpnext.setup.doctype.item_default_rule.item_default_rule import get_item_default_values
 from erpnext.stock.get_item_details import get_default_cost_center, is_item_uom_convertible
 from frappe import _
@@ -190,6 +191,17 @@ class CoatingOrder(TextileOrder):
 
 
 @frappe.whitelist()
+def get_fabric_item_details_for_form(
+	fabric_item: str | None,
+	get_coating_item: bool | None = True,
+	company: str | None = None,
+	customer: str | None = None,
+	fabric_warehouse: str | None = None,
+):
+	check_form_permission("Coating Order")
+	return get_fabric_item_details(fabric_item, get_coating_item, company, customer, fabric_warehouse)
+
+
 def get_fabric_item_details(
 	fabric_item: str | None,
 	get_coating_item: bool | None = True,
@@ -216,6 +228,11 @@ def get_fabric_item_details(
 
 
 @frappe.whitelist()
+def get_fabric_item_defaults_for_form(company: str | None, fabric_item: str | None = None):
+	check_form_permission("Coating Order")
+	return get_fabric_item_defaults(company, fabric_item)
+
+
 def get_fabric_item_defaults(company: str | None, fabric_item: str | None = None):
 	out = frappe._dict()
 
@@ -242,6 +259,11 @@ def get_fabric_item_defaults(company: str | None, fabric_item: str | None = None
 
 
 @frappe.whitelist()
+def get_default_coating_bom_for_form(coating_item: str | None):
+	check_form_permission("Coating Order")
+	return get_default_coating_bom(coating_item)
+
+
 def get_default_coating_bom(coating_item: str | None, throw: bool | None = False):
 	coating_bom = None
 
@@ -266,10 +288,9 @@ def get_default_coating_bom(coating_item: str | None, throw: bool | None = False
 def stop_unstop(coating_order: str, status: str):
 	""" Called from client side on Stop/Unstop event"""
 
-	if not frappe.has_permission("Coating Order", "write"):
-		frappe.throw(_("Not permitted"), frappe.PermissionError)
-
 	doc = frappe.get_doc("Coating Order", coating_order)
+	doc.check_permission("write")
+
 	doc.set_status(status)
 	doc.set_coating_status(update=True)
 	doc.set_status(status, update=True)
@@ -282,9 +303,9 @@ def stop_unstop(coating_order: str, status: str):
 
 @frappe.whitelist()
 def make_stock_entry_from_coating_order(coating_order_id: str, qty: float | None):
-	frappe.has_permission("Coating Order", "write", throw=True)
-
 	coating_order_doc = frappe.get_doc("Coating Order", coating_order_id)
+	coating_order_doc.check_permission("write")
+
 	stock_entry = frappe.new_doc("Stock Entry")
 
 	stock_entry.purpose = "Manufacture"
