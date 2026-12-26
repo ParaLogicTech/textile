@@ -32,7 +32,7 @@ class TestCustomerReassignment(TextileTestCase):
 		order.reload()
 		self.assertEqual((order.customer, order.customer_name), (OTHER_CUSTOMER, OTHER_CUSTOMER))
 		self.assertTrue(order.title.startswith(OTHER_CUSTOMER))
-		self.assert_linked_customers("print_order", order.name, OTHER_CUSTOMER)
+		self.assert_linked_customers("print_order", order.name, ("Sales Order", "Packing Slip", "Delivery Note"))
 
 		# The order can be completed for the new customer
 		delivery_note.reload()
@@ -49,7 +49,7 @@ class TestCustomerReassignment(TextileTestCase):
 		reassign_customer("Pretreatment Order", order.name, OTHER_CUSTOMER)
 		order.reload()
 		self.assertEqual(order.customer, OTHER_CUSTOMER)
-		self.assert_linked_customers("pretreatment_order", order.name, OTHER_CUSTOMER)
+		self.assert_linked_customers("pretreatment_order", order.name, ("Sales Order",))
 		self.assertEqual(frappe.db.get_value("Coating Order", {"pretreatment_order": order.name}, "customer"),
 			OTHER_CUSTOMER)
 
@@ -90,12 +90,13 @@ class TestCustomerReassignment(TextileTestCase):
 			self.assertRaisesRegex(frappe.ValidationError, message, reassign_customer, order.doctype, order.name, customer)
 			self.assertEqual(frappe.db.get_value(order.doctype, order.name, "customer"), CUSTOMER)
 
-	def assert_linked_customers(self, link_field, order, customer):
+	def assert_linked_customers(self, link_field, order, doctypes):
 		work_orders = frappe.get_all("Work Order", {link_field: order}, ["customer", "customer_name"])
 		self.assertTrue(work_orders)
-		self.assertEqual({(d.customer, d.customer_name) for d in work_orders}, {(customer, customer)})
+		self.assertEqual({(d.customer, d.customer_name) for d in work_orders}, {(OTHER_CUSTOMER, OTHER_CUSTOMER)})
 
-		for doctype in ("Sales Order", "Packing Slip", "Delivery Note"):
+		for doctype in doctypes:
 			names = frappe.get_all(f"{doctype} Item", {link_field: order}, pluck="parent", distinct=True)
+			self.assertTrue(names, doctype)
 			for d in frappe.get_all(doctype, {"name": ["in", names]}, ["name", "customer", "customer_name"]):
-				self.assertEqual((d.customer, d.customer_name), (customer, customer), f"{doctype} {d.name}")
+				self.assertEqual((d.customer, d.customer_name), (OTHER_CUSTOMER, OTHER_CUSTOMER), f"{doctype} {d.name}")
