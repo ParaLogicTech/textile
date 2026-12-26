@@ -6,9 +6,8 @@ on:
       - version-15
     paths-ignore:
       - "**.md"
+  # Always starts on PRs, since a required check that never reports blocks merging: see the changes job
   pull_request:
-    paths-ignore:
-      - "**.md"
   schedule:
     # Weekly, Sunday 00:00 UTC, to catch frappe, crm and erpnext changes that break textile
     - cron: "0 0 * * 0"
@@ -47,8 +46,35 @@ permissions:
   contents: read
 
 jobs:
+  # Docs-only PRs skip the jobs below, and GitHub counts a skipped job as passed. If this job fails, they run.
+  changes:
+    name: Detect Changes
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      docs_only: ${{ steps.files.outputs.docs_only }}
+
+    steps:
+      - name: Check for changes other than docs
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES_URL: repos/${{ github.repository }}/pulls/${{ github.event.number }}/files
+        run: |
+          files=$(gh api --paginate "$FILES_URL" --jq '.[] | .filename, (.previous_filename // empty)')
+          echo "$files"
+
+          if [ -n "$files" ] && ! grep -qv '\.md$' <<< "$files"; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
   install:
     name: Install
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
@@ -145,6 +171,8 @@ jobs:
 
   test:
     name: Unit Tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
@@ -209,7 +237,10 @@ jobs:
   # The site only has before_tests' records, so patches that depend on client data still need a migrate on a site copy.
   patch:
     name: Patch
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000') }}
+    needs: changes
+    if: >-
+      ${{ !cancelled() && needs.changes.outputs.docs_only != 'true'
+      && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
