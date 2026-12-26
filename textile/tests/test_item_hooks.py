@@ -66,6 +66,8 @@ class TestTextileItems(TextileTestCase):
 		assert_invalid("is not a Greige Fabric", "Ready Fabric", fabric_item=READY_FABRIC, **fabric)
 		assert_invalid("Fabric Material does not match", "Ready Fabric", fabric_item=GREIGE_FABRIC,
 			fabric_material="Silk", fabric_width=FABRIC_WIDTH)
+		assert_invalid(f"Fabric Type does not match .*{FABRIC_TYPE}", "Ready Fabric", fabric_item=GREIGE_FABRIC,
+			fabric_type="Percale", **fabric)
 		assert_invalid("Ready Fabric Item is mandatory", "Printed Design")
 		assert_invalid("is not a Ready Fabric", "Printed Design", fabric_item=GREIGE_FABRIC)
 		assert_invalid("must not be a Stock Item", "Print Process")

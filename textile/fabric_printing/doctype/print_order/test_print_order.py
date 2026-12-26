@@ -322,6 +322,16 @@ class TestPrintOrder(TextileTestCase):
 		order.submit()
 		self.assertRaisesRegex(frappe.ValidationError, "does not have a Default BOM", start_print_order, order.name)
 
+	def test_sales_order_in_another_warehouse(self):
+		order = make_print_order([{"qty": 100}])
+		order.submit()
+		order._create_design_items_and_boms()
+
+		sales_order = make_sales_order(order.name)
+		sales_order.set_warehouse = FABRIC_WAREHOUSE
+		sales_order.items[0].warehouse = FABRIC_WAREHOUSE
+		self.assertRaisesRegex(frappe.ValidationError, f"Warehouse must be {FG_WAREHOUSE}", sales_order.insert)
+
 	def test_close_and_reopen(self):
 		order = make_print_order([{"qty": 100}])
 		order.submit()

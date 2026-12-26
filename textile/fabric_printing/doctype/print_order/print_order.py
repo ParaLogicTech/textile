@@ -1169,7 +1169,7 @@ def validate_transaction_against_print_order(doc):
 			frappe.throw(_("Row #{0}: Warehouse does not match with {1}. Warehouse must be {2}").format(
 				d.idx,
 				frappe.get_desk_link("Print Order", order_details.name),
-				order_details.warehouse,
+				order_details.fg_warehouse,
 			))
 
 		if d.get("print_order_item"):
