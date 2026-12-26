@@ -1,5 +1,14 @@
 ## Textile ERP App for ERPNext
 
+<p>
+	<a target="_blank" href="#gnugeneral-public-license" title="License: GPL v3"><img src="https://img.shields.io/badge/License-GPLv3-success.svg"></a>
+	<a target="_blank" href="https://www.python.org/downloads/" title="Python version"><img src="https://img.shields.io/badge/python-%3E=_3.11-success.svg"></a>
+	<a href="https://github.com/ParaLogicTech/textile/actions/workflows/server-tests.yml"><img src="https://github.com/ParaLogicTech/textile/actions/workflows/server-tests.yml/badge.svg?branch=version-15"></a>
+	<a href="https://codecov.io/gh/ParaLogicTech/textile"><img src="https://codecov.io/gh/ParaLogicTech/textile/branch/version-15/graph/badge.svg"></a>
+	<a href="https://github.com/ParaLogicTech/textile/actions/workflows/linters.yml"><img src="https://github.com/ParaLogicTech/textile/actions/workflows/linters.yml/badge.svg"></a>
+	<a href="https://github.com/ParaLogicTech/textile/actions/workflows/codeql.yml"><img src="https://github.com/ParaLogicTech/textile/actions/workflows/codeql.yml/badge.svg?branch=version-15"></a>
+</p>
+
 The Textile App is a manufacturing workspace for [ERPNext](https://github.com/ParaLogicTech/erpnext) that adds
 workflows and customizations for the textile manufacturing process. It is built and maintained by
 [ParaLogic](https://paralogic.io) and is in production use at textile manufacturers.
