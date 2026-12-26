@@ -167,6 +167,8 @@ class TestPrintOrder(TextileTestCase):
 		produce(order, 40)
 		self.assertEqual((order.production_status, order.status), ("Produced", "To Deliver"))
 
+		self.assertRaisesRegex(frappe.ValidationError, "no packed Sales Orders", make_delivery_note, order.name)
+
 		pack(make_packing_slip(order.name), 60)
 		order.reload()
 		self.assertEqual((order.per_packed, order.packing_status), (60, "To Pack"))
