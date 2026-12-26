@@ -147,7 +147,8 @@ def get_work_order_names(order):
 
 def pack(packing_slip, qty):
 	"""Submits a mapped Packing Slip for one item"""
-	packing_slip.package_type = get_or_insert("Package Type", PACKAGE_TYPE, "package_type_name", package_uom="Nos", weight_uom="Kg")
+	packing_slip.package_type = get_or_insert("Package Type", PACKAGE_TYPE, "package_type_name",
+		package_uom="Nos", weight_uom="Kg")
 	packing_slip.items[0].qty = qty
 	# The other row is for returned fabric
 	packing_slip.items = packing_slip.items[:1]

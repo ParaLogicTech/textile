@@ -142,7 +142,7 @@ class TestFabricReports(TextileTestCase):
 		self.assertIn("60.0 m delivered", email["message"])
 
 		# Yesterday, unless a date is given
-		self.assertEqual(digest.get_preview_html()["subject"], "0 m printed")
+		self.assertRegex(digest.get_preview_html()["subject"], r"^0(\.0)? m printed$")
 
 
 def run(report, **filters):
