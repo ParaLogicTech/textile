@@ -106,6 +106,9 @@ class TestDeskUserPermissions(TextileTestCase):
 
 	def test_user_permissions_apply(self):
 		self.set_roles("Print Sales User", "Pretreatment Sales User")
+		for doc in (self.print_order, self.pretreatment_order, self.coating_order):
+			self.assertTrue(doc.has_permission("write", user=self.user), doc.doctype)
+
 		add_user_permission("Customer", "_Test Customer 1", self.user, ignore_permissions=True)
 
 		self.assert_refused(print_order.start_print_order, self.print_order.name)
@@ -120,7 +123,7 @@ class TestDeskUserPermissions(TextileTestCase):
 		self.assertEqual(self.print_order.db_get("status"), "Closed")
 
 	def test_create_work_orders_without_write(self):
-		"""Reading the order is enough for a user who can create Work Orders"""
+		"""Reading the order is enough here: Work Orders check their own permissions"""
 		self.set_roles("Packing User", "Manufacturing User")
 		self.assertFalse(frappe.has_permission("Print Order", "write", user=self.user))
 
@@ -152,8 +155,10 @@ class TestDeskUserPermissions(TextileTestCase):
 		for method, item_code in ((get_printing_rate_breakup, PRINTED_DESIGN), (get_pretreatment_rate_breakup, READY_FABRIC)):
 			self.set_roles("Print Sales User")
 			self.assert_refused(method, item_code, PRICE_LIST, CUSTOMER)
-			self.set_roles("Accounts User")
-			self.as_user(method, item_code, PRICE_LIST, CUSTOMER)
+			# Invoice User reads the pricing rules, Cashier only creates Sales Invoices
+			for role in ("Invoice User", "Cashier"):
+				self.set_roles(role)
+				self.as_user(method, item_code, PRICE_LIST, CUSTOMER)
 
 	def test_order_dropdowns_ignore_the_given_doctype(self):
 		for method in (
@@ -168,6 +173,12 @@ class TestDeskUserPermissions(TextileTestCase):
 		image_url = make_design_image(2, 4, is_private=1, attached_to_doctype="Print Order",
 			attached_to_name=self.print_order.name)
 
+		# Another File of the same image, on a document the user can't read either
+		make_design_image(2, 4, is_private=1, attached_to_doctype="Pretreatment Order",
+			attached_to_name=self.pretreatment_order.name)
+
+		self.set_roles("Item Manager")
+		self.assertEqual(frappe.db.get_value("User", self.user, "user_type"), "System User")
 		self.assert_refused(get_rotated_image, image_url, get_path=True)
 		self.set_roles("Packing User")
 		# Making the rotated copy commits

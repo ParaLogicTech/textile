@@ -22,8 +22,7 @@ def get_rotated_image(file: str, get_path: bool | None = False):
 		raise frappe.DoesNotExistError
 
 	file_doc = frappe.get_doc("File", file_id)
-	# Reading one of the documents it's attached to is enough, as for the original
-	if file_doc.is_private and (is_website_user() or not find_file_by_url(file)):
+	if file_doc.is_private and not can_read_image(file_doc):
 		file_doc.raise_no_permission_to("read")
 
 	rotated_image_url = get_or_make_rotated_image(file)
@@ -31,6 +30,14 @@ def get_rotated_image(file: str, get_path: bool | None = False):
 		return rotated_image_url
 
 	return send_rotated_image(rotated_image_url)
+
+
+def can_read_image(file_doc):
+	if is_website_user():
+		return False
+
+	# Reading one of the documents it's attached to is enough. An image can have hundreds of Files, so try this one first
+	return file_doc.is_downloadable() or bool(find_file_by_url(file_doc.file_url))
 
 
 def get_or_make_rotated_image(file):
