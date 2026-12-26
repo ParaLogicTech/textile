@@ -42,8 +42,8 @@ class TestCustomerReassignment(TextileTestCase):
 		self.assertEqual(print_order.make_sales_invoice(order.name).customer, OTHER_CUSTOMER)
 
 	def test_pretreatment_order(self):
-		order = make_produced_pretreatment_order(100)
 		make_coating_warehouse_rule()
+		order = make_produced_pretreatment_order(100)
 		pretreatment_order.create_coating_orders(order.name)
 
 		reassign_customer("Pretreatment Order", order.name, OTHER_CUSTOMER)
