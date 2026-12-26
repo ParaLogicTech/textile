@@ -8,6 +8,7 @@ from textile.fabric_printing.doctype.print_order.print_order import (
 	make_fabric_reconciliation_entry,
 	make_packing_slip,
 	make_sales_invoice,
+	make_sales_order,
 	start_print_order,
 	update_status,
 )
@@ -247,6 +248,16 @@ class TestPrintOrder(TextileTestCase):
 		order = make_print_order([{"qty": 100}], softener_item=SOFTENER)
 		order.submit()
 		self.assertRaisesRegex(frappe.ValidationError, "does not have a Default BOM", start_print_order, order.name)
+
+	def test_sales_order_in_another_warehouse(self):
+		order = make_print_order([{"qty": 100}])
+		order.submit()
+		order._create_design_items_and_boms()
+
+		sales_order = make_sales_order(order.name)
+		sales_order.set_warehouse = FABRIC_WAREHOUSE
+		sales_order.items[0].warehouse = FABRIC_WAREHOUSE
+		self.assertRaisesRegex(frappe.ValidationError, f"Warehouse must be {FG_WAREHOUSE}", sales_order.insert)
 
 	def test_close_and_reopen(self):
 		order = make_print_order([{"qty": 100}])

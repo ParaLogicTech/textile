@@ -14,6 +14,7 @@ from textile.tests.utils import (
 	add_stock,
 	make_component_bom,
 	make_order,
+	make_textile_item,
 )
 
 
@@ -61,6 +62,21 @@ class TestCoatingOrder(TextileTestCase):
 		):
 			with self.subTest(message=message):
 				self.assertRaisesRegex(frappe.ValidationError, message, make_coating_order(**values).submit)
+
+	def test_coating_item_needs(self):
+		"""By fabric weight, it needs the fabric's pickup and a conversion to grams"""
+		coating_by_weight = make_textile_item("_Test Textile Coating By Weight", "Process Component",
+			process_component="Coating", consumption_by_fabric_weight=1, stock_uom="Gram").name
+		coating_in_nos = make_textile_item("_Test Textile Coating In Nos", "Process Component",
+			process_component="Coating", stock_uom="Nos").name
+
+		for message, coating_item in (
+			(f"Fabric Pickup % is mandatory for Coating Item .*{coating_by_weight}.* in .*{READY_FABRIC}", coating_by_weight),
+			(f"{coating_in_nos}.* is not convertible to UOM .*Meter", coating_in_nos),
+		):
+			make_component_bom(coating_item)
+			with self.subTest(message=message):
+				self.assertRaisesRegex(frappe.ValidationError, message, make_coating_order(coating_item=coating_item).submit)
 
 
 def make_coating_order(**values):

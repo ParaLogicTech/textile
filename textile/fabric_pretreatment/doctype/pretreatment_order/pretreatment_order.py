@@ -956,7 +956,7 @@ def validate_transaction_against_pretreatment_order(doc):
 			frappe.throw(_("Row #{0}: Warehouse does not match with {1}. Warehouse must be {2}").format(
 				d.idx,
 				frappe.get_desk_link("Pretreatment Order", order_details.name),
-				order_details.warehouse,
+				order_details.fg_warehouse,
 			))
 
 

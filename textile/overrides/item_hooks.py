@@ -65,7 +65,7 @@ class ItemDP(Item):
 					))
 				if self.fabric_type and self.fabric_type != greige_fabric_details.fabric_type:
 					frappe.throw(_("Fabric Type does not match with Greige Fabric Item's Fabric Type {0}").format(
-						frappe.bold(greige_fabric_details.fabric_material),
+						frappe.bold(greige_fabric_details.fabric_type),
 					))
 
 		if self.textile_item_type == "Printed Design":

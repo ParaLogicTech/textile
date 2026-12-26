@@ -4,12 +4,15 @@ from erpnext.manufacturing.doctype.work_order.work_order import make_stock_entry
 from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import (
 	make_delivery_note,
 	make_sales_invoice,
+	make_sales_order,
 	start_pretreatment_order,
 	update_status,
 )
 from textile.tests.utils import (
 	BLEACHING,
 	CHEMICAL,
+	FABRIC_WAREHOUSE,
+	FG_WAREHOUSE,
 	GREIGE_FABRIC,
 	READY_FABRIC,
 	SINGEING,
@@ -64,6 +67,15 @@ class TestPretreatmentOrder(TextileTestCase):
 	def test_deliver_before_packing(self):
 		order = make_produced_pretreatment_order(100, packing_slip_required=1)
 		self.assertRaisesRegex(frappe.ValidationError, "no packed Sales Orders", make_delivery_note, order.name)
+
+	def test_sales_order_in_another_warehouse(self):
+		order = make_pretreatment_order()
+		order.submit()
+
+		sales_order = make_sales_order(order.name)
+		sales_order.set_warehouse = FABRIC_WAREHOUSE
+		sales_order.items[0].warehouse = FABRIC_WAREHOUSE
+		self.assertRaisesRegex(frappe.ValidationError, f"Warehouse must be {FG_WAREHOUSE}", sales_order.insert)
 
 	def test_consumption_by_fabric_weight(self):
 		bleaching_item = make_textile_item("_Test Textile Bleaching By Weight", "Process Component",
