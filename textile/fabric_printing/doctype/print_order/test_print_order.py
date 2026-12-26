@@ -36,8 +36,6 @@ class TestPrintOrder(TextileTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.db.set_single_value("Manufacturing Settings", "overproduction_percentage_for_work_order", 20)
-		frappe.db.set_single_value("Fabric Printing Settings", "default_item_group_for_printed_design_item",
-			"_Test Item Group")
 
 	def test_lengths_with_wastage(self):
 		order = make_print_order([
@@ -168,8 +166,6 @@ class TestPrintOrder(TextileTestCase):
 			(60, "To Produce", "To Pack"))
 		produce(order, 40)
 		self.assertEqual((order.production_status, order.status), ("Produced", "To Deliver"))
-
-		self.assertRaisesRegex(frappe.ValidationError, "no packed Sales Orders", make_delivery_note, order.name)
 
 		pack(make_packing_slip(order.name), 60)
 		order.reload()

@@ -58,6 +58,8 @@ class TextileTestCase(FrappeTestCase):
 		frappe.db.set_default("selling_price_list", PRICE_LIST)
 		frappe.db.set_value("Customer", CUSTOMER, {"default_currency": "INR", "default_price_list": PRICE_LIST})
 		frappe.db.set_single_value("Manufacturing Settings", "auto_submit_work_order", 1)
+		frappe.db.set_single_value("Fabric Printing Settings", "default_item_group_for_printed_design_item",
+			"_Test Item Group")
 
 		make_fabric(GREIGE_FABRIC, "Greige Fabric")
 		make_fabric(READY_FABRIC, "Ready Fabric", fabric_item=GREIGE_FABRIC)
@@ -147,6 +149,8 @@ def pack(packing_slip, qty):
 	"""Submits a mapped Packing Slip for one item"""
 	packing_slip.package_type = get_or_insert("Package Type", PACKAGE_TYPE, "package_type_name", package_uom="Nos", weight_uom="Kg")
 	packing_slip.items[0].qty = qty
+	# The other row is for returned fabric
+	packing_slip.items = packing_slip.items[:1]
 	return packing_slip.submit()
 
 

@@ -40,7 +40,7 @@ class TestProductionRegisters(TextileTestCase):
 		self.assert_area_and_weight(data)
 
 		data = run(print_production_register, print_order=order.name, group_by_1="Group by Print Order", totals_only=1)
-		self.assertIn((order.name, 100), [(d.get("print_order"), d.get("length")) for d in data])
+		self.assertIn((order.name, 100), [(d.get("print_order"), d.get("length")) for d in data[0].rows])
 
 	def test_pretreatment_production_register(self):
 		order = make_produced_pretreatment_order(100)
@@ -63,7 +63,7 @@ class TestProductionRegisters(TextileTestCase):
 		self.assert_area_and_weight(data)
 
 		data = run(coating_production_register, coating_order=order.name, group_by_1="Group by Customer", totals_only=1)
-		self.assertIn((CUSTOMER, 100), [(d.get("customer"), d.get("length")) for d in data])
+		self.assertIn((CUSTOMER, 100), [(d.get("customer"), d.get("length")) for d in data[0].rows])
 
 	def assert_area_and_weight(self, data):
 		# 100 m of 60 inch wide fabric of 150 g per square meter
@@ -118,7 +118,7 @@ class TestFabricReports(TextileTestCase):
 		self.assertEqual([d.qty for d in run(fabric_packing_list, show_delivered=1, **filters)], [60, 40])
 
 		data = run(fabric_packing_list, show_delivered=1, group_by_1="Group by Customer", totals_only=1, **filters)
-		self.assertIn((CUSTOMER, 100), [(d.get("customer"), d.get("total_qty")) for d in data])
+		self.assertIn((CUSTOMER, 100), [(d.get("customer"), d.get("total_qty")) for d in data[0].rows])
 
 	def test_fabric_delivery_register(self):
 		data = run(fabric_delivery_register)
