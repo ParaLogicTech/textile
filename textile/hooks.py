@@ -78,6 +78,7 @@ doctype_js = {
 	"Item": "overrides/item_hooks.js",
 	"Customer": "overrides/customer_hooks.js",
 	"Stock Entry": "overrides/stock_entry_hooks.js",
+	"Quotation": "overrides/quotation_hooks.js",
 	"Sales Order": "overrides/sales_order_hooks.js",
 	"Packing Slip": "overrides/packing_slip_hooks.js",
 	"Delivery Note": "overrides/delivery_note_hooks.js",

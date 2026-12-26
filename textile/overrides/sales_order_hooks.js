@@ -2,6 +2,8 @@ frappe.provide("textile");
 
 frappe.ui.form.on("Sales Order", {
 	refresh: function(frm) {
+		textile.add_check_rate_buttons(frm);
+
 		if (frm.doc.docstatus === 0) {
 			if (frappe.model.can_read("Pretreatment Order") || frappe.model.can_select("Pretreatment Order")) {
 				frm.add_custom_button(__("Pretreatment Order"), function() {
