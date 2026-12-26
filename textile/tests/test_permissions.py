@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.permissions import add_user_permission
 from frappe.tests.utils import FrappeTestCase
@@ -168,7 +170,9 @@ class TestDeskUserPermissions(TextileTestCase):
 
 		self.assert_refused(get_rotated_image, image_url, get_path=True)
 		self.set_roles("Packing User")
-		self.assertIn("_rotated", self.as_user(get_rotated_image, image_url, get_path=True))
+		# Making the rotated copy commits
+		with patch.object(frappe.db, "commit"):
+			self.assertIn("_rotated", self.as_user(get_rotated_image, image_url, get_path=True))
 
 	def set_roles(self, *roles):
 		user = frappe.get_doc("User", self.user)
