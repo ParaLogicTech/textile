@@ -3,9 +3,11 @@ import frappe
 from textile.fabric_pretreatment.doctype.pretreatment_process_rule.pretreatment_process_rule import (
 	get_pretreatment_process_values,
 )
+from textile.fabric_printing.doctype.print_order.print_order import get_fabric_item_details
 from textile.fabric_printing.doctype.print_process_rule.print_process_rule import (
 	get_applicable_papers,
 	get_print_process_values,
+	paper_item_query,
 )
 from textile.tests.utils import (
 	BLEACHING,
@@ -73,6 +75,20 @@ class TestPrintProcessRules(TextileTestCase):
 		self.assertCountEqual(get_papers(60), ["_Test Textile Paper 62", "_Test Textile Other Paper 62"])
 		self.assertEqual(get_papers(65), ["_Test Textile Paper 70"])
 		self.assertEqual(get_papers(70), [])
+
+		items = paper_item_query("Item", "", "name", 0, 20,
+			{"process_component": "Sublimation Paper", "fabric_item": READY_FABRIC}, as_dict=True)
+		self.assertCountEqual([d.name for d in items], ["_Test Textile Paper 62", "_Test Textile Other Paper 62"])
+
+	def test_fabric_brings_its_process(self):
+		sublimation_process = make_textile_item("_Test Textile Sublimation Process", "Print Process", is_stock_item=0,
+			sublimation_paper_item_required=1).name
+		make_print_rule("All", process_item=sublimation_process)
+		make_paper("_Test Textile Paper 62", 62)
+
+		details = get_fabric_item_details(READY_FABRIC)
+		self.assertEqual((details.process_item, details.sublimation_paper_item),
+			(sublimation_process, "_Test Textile Paper 62"))
 
 
 class TestPretreatmentProcessRules(TextileTestCase):
