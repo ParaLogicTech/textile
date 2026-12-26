@@ -53,7 +53,7 @@ frappe.ui.form.on("Item", {
 
 	get_fabric_item_details(frm) {
 		return frappe.call({
-			method: "textile.utils.get_fabric_item_details",
+			method: "textile.utils.get_fabric_item_details_for_form",
 			args: {
 				fabric_item: frm.doc.fabric_item || "",
 			},

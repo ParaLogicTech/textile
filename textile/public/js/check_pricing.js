@@ -1,5 +1,12 @@
 frappe.provide("textile");
 
+textile.can_check_rates = function(pricing_rule) {
+	return frappe.model.can_read(pricing_rule)
+		|| ["Quotation", "Sales Order", "Sales Invoice"].some((doctype) => {
+			return frappe.model.can_create(doctype) || frappe.model.can_write(doctype);
+		});
+};
+
 // Print Pricing Check Dialog
 textile.show_print_pricing_dialog = function(customer, customer_name) {
 	let doc = {

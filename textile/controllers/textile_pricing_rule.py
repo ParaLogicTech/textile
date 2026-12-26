@@ -1,6 +1,7 @@
 from typing import ClassVar
 
 import frappe
+from erpnext.permissions import check_form_permission
 from frappe.model.document import Document
 from frappe.utils import cint, flt
 
@@ -248,6 +249,12 @@ class TextilePricingRule(Document):
 			return names
 
 		return frappe.cache.get_value(cls.cache_field, generator)
+
+
+def check_rate_permission(pricing_rule):
+	# For users who can read the pricing rules or work on sales documents
+	if not frappe.has_permission(pricing_rule, "read"):
+		check_form_permission("Quotation", "Sales Order", "Sales Invoice")
 
 
 def get_fabric_rate(fabric_item_code, price_list, args=None):

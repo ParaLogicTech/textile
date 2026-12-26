@@ -162,7 +162,7 @@ def get_or_insert(doctype, name, name_field, **values):
 	return name
 
 
-def make_design_image(width, height):
+def make_design_image(width, height, **values):
 	"""Its size is in inches: a design has 10 pixels per inch"""
 	content = io.BytesIO()
 	Image.new("RGB", (width * 10, height * 10), "red").save(content, "PNG")
@@ -171,4 +171,5 @@ def make_design_image(width, height):
 		"doctype": "File",
 		"file_name": "_test_textile_design.png",
 		"content": content.getvalue(),
+		**values,
 	}).insert().file_url

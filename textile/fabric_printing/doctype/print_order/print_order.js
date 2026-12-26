@@ -457,7 +457,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	get_fabric_item_defaults() {
 		if (this.frm.doc.company) {
 			return frappe.call({
-				method: "textile.fabric_printing.doctype.print_order.print_order.get_fabric_item_defaults",
+				method: "textile.fabric_printing.doctype.print_order.print_order.get_fabric_item_defaults_for_form",
 				args: {
 					company: this.frm.doc.company,
 					fabric_item: this.frm.doc.fabric_item,
@@ -475,7 +475,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	get_default_fabric_warehouse() {
 		if (this.frm.doc.company) {
 			return frappe.call({
-				method: "textile.fabric_printing.doctype.print_order.print_order.get_default_fabric_warehouse",
+				method: "textile.fabric_printing.doctype.print_order.print_order.get_default_fabric_warehouse_for_form",
 				args: {
 					company: this.frm.doc.company,
 					fabric_item: this.frm.doc.fabric_item,
@@ -493,7 +493,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	get_fabric_item_details() {
 		if (this.frm.doc.fabric_item) {
 			return this.frm.call({
-				method: "textile.fabric_printing.doctype.print_order.print_order.get_fabric_item_details",
+				method: "textile.fabric_printing.doctype.print_order.print_order.get_fabric_item_details_for_form",
 				args: {
 					fabric_item: this.frm.doc.fabric_item,
 					get_default_process: 1,
@@ -512,7 +512,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	get_process_item_details() {
 		if (this.frm.doc.process_item) {
 			return this.frm.call({
-				method: "textile.fabric_printing.doctype.print_order.print_order.get_process_item_details",
+				method: "textile.fabric_printing.doctype.print_order.print_order.get_process_item_details_for_form",
 				args: {
 					process_item: this.frm.doc.process_item,
 					fabric_item: this.frm.doc.fabric_item,
@@ -574,7 +574,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 
 		if (row.design_image) {
 			return frappe.call({
-				method: "textile.fabric_printing.doctype.print_order.print_order.get_image_details",
+				method: "textile.fabric_printing.doctype.print_order.print_order.get_image_details_for_form",
 				args: {
 					image_url: row.design_image,
 					doctype: this.frm.doctype,
@@ -831,7 +831,7 @@ textile.PrintOrder = class PrintOrder extends textile.TextileOrder {
 	make_fabric_transfer_entry() {
 		this.show_fabric_transfer_qty_prompt((data) => {
 			return frappe.call({
-				method: "textile.fabric_printing.doctype.print_order.print_order.make_fabric_transfer_entry",
+				method: "textile.fabric_printing.doctype.print_order.print_order.make_fabric_transfer_entry_for_form",
 				args: {
 					"print_order": this.frm.doc.name,
 					"fabric_transfer_qty": flt(data.fabric_transfer_qty),
