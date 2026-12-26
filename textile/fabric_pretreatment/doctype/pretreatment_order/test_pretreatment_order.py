@@ -1,19 +1,26 @@
 import frappe
+from erpnext.manufacturing.doctype.work_order.work_order import make_stock_entry as make_work_order_stock_entry
 
 from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import (
+	make_delivery_note,
+	make_sales_invoice,
 	start_pretreatment_order,
 	update_status,
 )
 from textile.tests.utils import (
 	BLEACHING,
+	CHEMICAL,
 	GREIGE_FABRIC,
 	READY_FABRIC,
 	SINGEING,
 	TextileTestCase,
+	add_stock,
+	get_work_order_names,
 	make_component_bom,
 	make_fabric,
 	make_order,
 	make_textile_item,
+	produce,
 )
 
 
@@ -40,6 +47,19 @@ class TestPretreatmentOrder(TextileTestCase):
 		next_order = make_pretreatment_order(singeing_item=SINGEING)
 		next_order.submit()
 		self.assertEqual(next_order.ready_fabric_bom, order.ready_fabric_bom)
+
+	def test_produce_deliver_and_bill(self):
+		order = make_produced_pretreatment_order(100)
+		self.assertEqual((order.production_status, order.packing_status, order.status),
+			("Produced", "Not Applicable", "To Deliver"))
+
+		make_delivery_note(order.name).submit()
+		order.reload()
+		self.assertEqual((order.delivery_status, order.status), ("Delivered", "Completed"))
+
+		invoice = make_sales_invoice(order.name)
+		self.assertEqual([(d.item_code, d.qty, d.pretreatment_order) for d in invoice.items],
+			[(READY_FABRIC, 100, order.name)])
 
 	def test_consumption_by_fabric_weight(self):
 		bleaching_item = make_textile_item("_Test Textile Bleaching By Weight", "Process Component",
@@ -99,6 +119,22 @@ def make_pretreatment_order(**values):
 		"stock_uom": "Meter",
 		**values,
 	})
+
+
+def make_produced_pretreatment_order(qty):
+	make_component_bom(BLEACHING)
+	for item_code in (GREIGE_FABRIC, BLEACHING, CHEMICAL):
+		add_stock(item_code, qty)
+
+	order = make_pretreatment_order(qty=qty, delivery_required=1)
+	order.submit()
+	start_pretreatment_order(order.name)
+
+	for work_order in get_work_order_names(order):
+		make_work_order_stock_entry(work_order, "Material Transfer for Manufacture", qty, auto_submit=True)
+
+	produce(order, qty)
+	return order
 
 
 def get_work_orders(order):
