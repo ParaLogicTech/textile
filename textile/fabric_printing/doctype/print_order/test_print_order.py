@@ -1,11 +1,17 @@
+import json
+
 import frappe
 from erpnext.accounts.doctype.pricing_rule.test_pricing_rule import make_item_price
 from frappe.utils import add_days, nowdate
 
 from textile.fabric_printing.doctype.print_order.print_order import (
+	close_or_unclose_print_orders,
+	create_design_items_and_boms,
+	create_work_orders,
 	get_order_defaults_from_customer,
 	make_delivery_note,
 	make_fabric_reconciliation_entry,
+	make_fabric_transfer_entry_for_form,
 	make_packing_slip,
 	make_sales_invoice,
 	make_sales_order,
@@ -159,6 +165,73 @@ class TestPrintOrder(TextileTestCase):
 			(READY_FABRIC, 175, FABRIC_WAREHOUSE, WIP_WAREHOUSE),
 		)
 
+	def test_each_step_by_hand(self):
+		add_stock(READY_FABRIC, 100)
+		order = make_print_order([{"qty": 100}])
+		order.submit()
+		self.assertRaisesRegex(frappe.ValidationError, "Create Items and BOMs first", create_work_orders, order.name)
+		self.assertRaisesRegex(frappe.ValidationError, "Create Items and BOMs first",
+			make_fabric_transfer_entry_for_form, order.name)
+
+		create_design_items_and_boms(order.name)
+		order.reload()
+		self.assertTrue(order.items_created)
+		self.assertRaisesRegex(frappe.ValidationError, "already created", create_design_items_and_boms, order.name)
+		self.assertRaisesRegex(frappe.ValidationError, "create Sales Order first", create_work_orders, order.name)
+
+		sales_order = make_sales_order(order.name)
+		sales_order.items[0].qty = 60
+		sales_order.submit()
+		# The first one is named after the order
+		self.assertEqual(sales_order.name, order.name)
+		order.reload()
+		self.assertEqual(order.per_ordered, 60)
+
+		sales_order = make_sales_order(order.name)
+		self.assertEqual([d.qty for d in sales_order.items], [40])
+		sales_order.submit()
+		order.reload()
+		self.assertEqual((order.per_ordered, order.status), (100, "Not Started"))
+
+		create_work_orders(order.name)
+		order.reload()
+		self.assertEqual((order.per_work_ordered, order.status), (100, "To Produce"))
+		self.assertCountEqual([d.qty for d in get_work_orders(order)], [60, 40])
+
+		transfer = make_fabric_transfer_entry_for_form(order.name)
+		self.assertEqual([(d.item_code, d.qty) for d in transfer.items], [(READY_FABRIC, 100)])
+		transfer.submit()
+		order.reload()
+		self.assertEqual((order.fabric_transfer_qty, order.fabric_transfer_status), (100, "Transferred"))
+
+		transfer.cancel()
+		order.reload()
+		self.assertEqual(order.fabric_transfer_qty, 0)
+		self.assertNotEqual(order.fabric_transfer_status, "Transferred")
+
+	def test_uploaded_designs_become_rows(self):
+		order = make_print_order([{"qty": 100}], default_qty=20, default_uom="Meter", default_gap=5,
+			default_qty_type="Print Qty", default_length_uom="Meter")
+		order.insert()
+		image_url = make_design_image(50, 40, attached_to_doctype="Print Order", attached_to_name=order.name)
+
+		order.on_upload_complete()
+		row = order.items[1]
+		self.assertEqual((row.design_image, row.design_width, row.design_height), (image_url, 50, 40))
+		self.assertEqual((row.qty, row.uom, row.design_gap), (20, "Meter", 5))
+
+		# Once per image
+		order.on_upload_complete()
+		self.assertEqual(len(order.items), 2)
+
+	def test_cancel(self):
+		order = make_print_order([{"qty": 100}])
+		order.submit()
+		order.cancel()
+		order.reload()
+		self.assertEqual((order.status, order.production_status, order.delivery_status),
+			("Cancelled", "Not Applicable", "Not Applicable"))
+
 	def test_produce_pack_deliver_and_bill(self):
 		order = make_started_print_order(100)
 
@@ -277,6 +350,17 @@ class TestPrintOrder(TextileTestCase):
 		self.assertEqual((order.status, order.production_status), ("To Produce", "To Produce"))
 		self.assertNotIn("Stopped", [d.status for d in get_work_orders(order)])
 
+	def test_close_from_the_list(self):
+		orders = [make_print_order([{"qty": 100}]).submit() for _ in range(2)]
+		names = json.dumps([d.name for d in orders])
+
+		close_or_unclose_print_orders(names, "Closed")
+		self.assertEqual([d.db_get("status") for d in orders], ["Closed", "Closed"])
+		self.assertRaisesRegex(frappe.ValidationError, "is Closed", start_print_order, orders[0].name)
+
+		close_or_unclose_print_orders(names, "Re-Opened")
+		self.assertEqual([d.db_get("status") for d in orders], ["Not Started", "Not Started"])
+
 
 def make_print_order(items, **values):
 	return make_order("Print Order", **{
@@ -297,10 +381,13 @@ def make_print_order(items, **values):
 
 
 def make_started_print_order(qty):
-	add_stock(READY_FABRIC, qty)
 	make_item_price(READY_FABRIC, PRICE_LIST, 40)
 	make_print_pricing_rule(100)
+	return make_and_start_print_order(qty)
 
+
+def make_and_start_print_order(qty):
+	add_stock(READY_FABRIC, qty)
 	order = make_print_order([{"qty": qty}], packing_slip_required=1)
 	order.submit()
 	start_print_order(order.name, fabric_transfer_qty=qty)

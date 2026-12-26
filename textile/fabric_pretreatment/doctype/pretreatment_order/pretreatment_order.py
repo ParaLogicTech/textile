@@ -8,6 +8,7 @@ from erpnext.manufacturing.doctype.work_order.work_order import (
 	get_default_warehouses,
 	get_subcontractable_qty,
 )
+from erpnext.permissions import check_form_permission
 from erpnext.stock.get_item_details import get_default_cost_center, get_default_rejected_warehouse
 from frappe import _
 from frappe.desk.notifications import clear_doctype_notifications
@@ -961,6 +962,29 @@ def validate_transaction_against_pretreatment_order(doc):
 
 
 @frappe.whitelist()
+def get_fabric_item_details_for_form(
+	fabric_item: str | None,
+	prefix: str | None = None,
+	get_ready_fabric: bool | None = False,
+	get_greige_fabric: bool | None = False,
+	get_default_process: bool | None = True,
+	company: str | None = None,
+	customer: str | None = None,
+	fabric_warehouse: str | None = None,
+):
+	check_form_permission("Pretreatment Order")
+	return get_fabric_item_details(
+		fabric_item,
+		prefix=prefix,
+		get_ready_fabric=get_ready_fabric,
+		get_greige_fabric=get_greige_fabric,
+		get_default_process=get_default_process,
+		company=company,
+		customer=customer,
+		fabric_warehouse=fabric_warehouse,
+	)
+
+
 def get_fabric_item_details(
 	fabric_item: str | None,
 	prefix: str | None = None,
@@ -1016,6 +1040,15 @@ def get_fabric_item_details(
 
 
 @frappe.whitelist()
+def get_fabric_item_defaults_for_form(
+	company: str | None,
+	greige_fabric_item: str | None = None,
+	ready_fabric_item: str | None = None,
+):
+	check_form_permission("Pretreatment Order")
+	return get_fabric_item_defaults(company, greige_fabric_item, ready_fabric_item)
+
+
 def get_fabric_item_defaults(
 	company: str | None,
 	greige_fabric_item: str | None = None,
@@ -1049,7 +1082,6 @@ def get_fabric_item_defaults(
 	return out
 
 
-@frappe.whitelist()
 def get_default_pretreatment_process(fabric_item: str | None):
 	fabric_doc = frappe.get_cached_doc("Item", fabric_item) if fabric_item else frappe._dict()
 	out = frappe._dict()
@@ -1067,10 +1099,8 @@ def get_default_pretreatment_process(fabric_item: str | None):
 
 @frappe.whitelist()
 def update_status(pretreatment_order: str, status: str):
-	if not frappe.has_permission("Pretreatment Order", "submit"):
-		frappe.throw(_("Not Permitted"), frappe.PermissionError)
-
 	doc = frappe.get_doc("Pretreatment Order", pretreatment_order)
+	doc.check_permission("submit")
 
 	if doc.docstatus != 1:
 		return
@@ -1085,9 +1115,8 @@ def update_status(pretreatment_order: str, status: str):
 
 @frappe.whitelist()
 def start_pretreatment_order(pretreatment_order: str):
-	frappe.has_permission("Pretreatment Order", "write", throw=True)
-
 	doc = frappe.get_doc("Pretreatment Order", pretreatment_order, for_update=True)
+	doc.check_permission("write")
 
 	if doc.docstatus != 1:
 		frappe.throw(_("Pretreatment Order {0} is not submitted").format(doc.name))
@@ -1098,18 +1127,16 @@ def start_pretreatment_order(pretreatment_order: str):
 
 
 @frappe.whitelist()
-def create_ready_fabric_bom(pretreatment_order: str | Document):
-	if isinstance(pretreatment_order, str):
-		doc = frappe.get_doc("Pretreatment Order", pretreatment_order)
-	else:
-		doc = pretreatment_order
+def create_ready_fabric_bom(pretreatment_order: str):
+	doc = frappe.get_doc("Pretreatment Order", pretreatment_order)
+	doc.check_permission("write")
 
 	if doc.docstatus != 1:
 		frappe.throw(_("Submit the Pretreatment Order first"))
 	if doc.ready_fabric_bom:
 		frappe.throw(_("Ready Fabric BOM already created"))
 
-	doc.create_ready_fabric_bom(ignore_permissions=frappe.has_permission("Pretreatment Order", "write"))
+	doc.create_ready_fabric_bom(ignore_permissions=True)
 	doc.notify_update()
 
 
@@ -1163,15 +1190,16 @@ def _make_sales_order(source_name, target_doc=None, ignore_permissions=False):
 @frappe.whitelist()
 def create_work_order(pretreatment_order: str):
 	doc = frappe.get_doc("Pretreatment Order", pretreatment_order)
-	doc.create_work_order(ignore_permissions=frappe.has_permission("Pretreatment Order", "write"))
+	doc.check_permission("read")
+
+	# Without write, the user's own Work Order permissions apply
+	doc.create_work_order(ignore_permissions=doc.has_permission("write"))
 
 
 @frappe.whitelist()
-def make_fabric_reconciliation_entry(pretreatment_order: str | Document, purpose: str, for_submit: bool | None = False):
-	if isinstance(pretreatment_order, str):
-		doc = frappe.get_doc("Pretreatment Order", pretreatment_order)
-	else:
-		doc = pretreatment_order
+def make_fabric_reconciliation_entry(pretreatment_order: str, purpose: str):
+	doc = frappe.get_doc("Pretreatment Order", pretreatment_order)
+	doc.check_permission("read")
 
 	if purpose not in ("Material Transfer", "Material Issue"):
 		frappe.throw(_("Invalid Purpose"))
@@ -1221,8 +1249,7 @@ def make_fabric_reconciliation_entry(pretreatment_order: str | Document, purpose
 	if stock_entry.meta.has_field("cost_center") and doc.get("cost_center"):
 		stock_entry.cost_center = doc.get("cost_center")
 
-	if not for_submit:
-		stock_entry.run_method("postprocess_after_mapping")
+	stock_entry.run_method("postprocess_after_mapping")
 
 	return stock_entry
 
@@ -1232,6 +1259,7 @@ def make_packing_slip(source_name: str, target_doc: str | Document | None = None
 	from erpnext.manufacturing.doctype.work_order.work_order import make_packing_slip
 
 	doc = frappe.get_doc("Pretreatment Order", source_name)
+	doc.check_permission("read")
 
 	work_order_filters = {
 		"pretreatment_order": doc.name,
@@ -1255,6 +1283,7 @@ def make_delivery_note(source_name: str, target_doc: str | Document | None = Non
 	from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note_from_packing_slips
 
 	doc = frappe.get_doc("Pretreatment Order", source_name)
+	doc.check_permission("read")
 
 	selected_children = frappe.get_all("Sales Order Item", filters={"pretreatment_order": doc.name}, pluck="name")
 	frappe.flags.selected_children = {"items": selected_children}
@@ -1290,6 +1319,7 @@ def make_sales_invoice(source_name: str, target_doc: str | Document | None = Non
 	from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_invoice as invoice_from_delivery_note
 
 	doc = frappe.get_doc("Pretreatment Order", source_name)
+	doc.check_permission("read")
 
 	dn_items = frappe.get_all("Delivery Note Item", filters={"pretreatment_order": doc.name}, fields=["name", "parent"])
 	dn_names = list(set([d.parent for d in dn_items]))
@@ -1309,6 +1339,7 @@ def make_sales_invoice(source_name: str, target_doc: str | Document | None = Non
 @frappe.whitelist()
 def create_coating_orders(source_name: str):
 	pretreatment_order = frappe.get_doc("Pretreatment Order", source_name)
+	pretreatment_order.check_permission("read")
 
 	if pretreatment_order.docstatus != 1:
 		frappe.throw(_("Pretreatment Order {0} is not submitted").format(pretreatment_order.name))
@@ -1369,6 +1400,7 @@ def create_coating_orders(source_name: str):
 
 def make_coating_order(pretreatment_order, qty, uom=None, batch_no=None):
 	doc = frappe.new_doc("Coating Order")
+	doc.company = pretreatment_order.company
 	doc.pretreatment_order = pretreatment_order.name
 	doc.customer = pretreatment_order.customer
 	doc.is_fabric_provided_by_customer = pretreatment_order.is_fabric_provided_by_customer
@@ -1389,11 +1421,9 @@ def make_coating_order(pretreatment_order, qty, uom=None, batch_no=None):
 def make_purchase_order(source_name: str, target_doc: str | Document | None = None):
 	from erpnext.manufacturing.doctype.work_order.work_order import make_purchase_order
 
-	pretreatment_order = frappe.db.get_value("Pretreatment Order", source_name,
-		["name", "docstatus", "status"], as_dict=1)
+	pretreatment_order = frappe.get_doc("Pretreatment Order", source_name)
+	pretreatment_order.check_permission("read")
 
-	if not pretreatment_order:
-		frappe.throw(_("Pretreatment Order {0} does not exist").format(source_name))
 	if pretreatment_order.docstatus != 1:
 		frappe.throw(_("Pretreatment Order {0} is not submitted").format(pretreatment_order.name))
 	if pretreatment_order.status == "Closed":
@@ -1419,7 +1449,7 @@ def get_pretreatment_orders_to_be_delivered(
 	filters: dict | None,
 	as_dict: bool,
 ):
-	return _get_pretreatment_orders_to_be_delivered(doctype, txt, searchfield, start, page_len, filters, as_dict)
+	return _get_pretreatment_orders_to_be_delivered("Pretreatment Order", txt, searchfield, start, page_len, filters, as_dict)
 
 
 def _get_pretreatment_orders_to_be_delivered(doctype="Pretreatment Order", txt="", searchfield="name", start=0, page_len=0,
@@ -1465,7 +1495,7 @@ def get_pretreatment_orders_to_be_billed(
 	filters: dict | None,
 	as_dict: bool,
 ):
-	return _get_pretreatment_orders_to_be_billed(doctype, txt, searchfield, start, page_len, filters, as_dict)
+	return _get_pretreatment_orders_to_be_billed("Pretreatment Order", txt, searchfield, start, page_len, filters, as_dict)
 
 
 def _get_pretreatment_orders_to_be_billed(doctype="Pretreatment Order", txt="", searchfield="name", start=0, page_len=0,

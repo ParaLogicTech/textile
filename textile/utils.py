@@ -1,4 +1,5 @@
 import frappe
+from erpnext.permissions import check_form_permission
 from frappe import _
 from frappe.utils import cint, flt
 
@@ -59,6 +60,11 @@ def is_row_return_fabric(doc, row):
 
 
 @frappe.whitelist()
+def get_fabric_item_details_for_form(fabric_item: str | None):
+	check_form_permission("Item")
+	return get_fabric_item_details(fabric_item)
+
+
 def get_fabric_item_details(fabric_item: str | None):
 	out = frappe._dict()
 

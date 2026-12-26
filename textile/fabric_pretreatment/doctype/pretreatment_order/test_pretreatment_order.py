@@ -2,7 +2,12 @@ import frappe
 from erpnext.manufacturing.doctype.work_order.work_order import make_stock_entry as make_work_order_stock_entry
 
 from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import (
+	create_coating_orders,
+	create_ready_fabric_bom,
+	create_work_order,
 	make_delivery_note,
+	make_fabric_reconciliation_entry,
+	make_packing_slip,
 	make_sales_invoice,
 	make_sales_order,
 	start_pretreatment_order,
@@ -15,14 +20,17 @@ from textile.tests.utils import (
 	FG_WAREHOUSE,
 	GREIGE_FABRIC,
 	READY_FABRIC,
+	REJECTED_WAREHOUSE,
 	SINGEING,
 	TextileTestCase,
 	add_stock,
 	get_work_order_names,
+	make_coating_warehouse_rule,
 	make_component_bom,
 	make_fabric,
 	make_order,
 	make_textile_item,
+	pack,
 	produce,
 )
 
@@ -76,6 +84,79 @@ class TestPretreatmentOrder(TextileTestCase):
 		sales_order.set_warehouse = FABRIC_WAREHOUSE
 		sales_order.items[0].warehouse = FABRIC_WAREHOUSE
 		self.assertRaisesRegex(frappe.ValidationError, f"Warehouse must be {FG_WAREHOUSE}", sales_order.insert)
+
+	def test_each_step_by_hand(self):
+		make_component_bom(BLEACHING)
+		order = make_pretreatment_order()
+		order.submit()
+		self.assertRaisesRegex(frappe.ValidationError, "BOM not created", create_work_order, order.name)
+
+		create_ready_fabric_bom(order.name)
+		self.assertRaisesRegex(frappe.ValidationError, "BOM already created", create_ready_fabric_bom, order.name)
+		self.assertRaisesRegex(frappe.ValidationError, "create Sales Order first", create_work_order, order.name)
+
+		sales_order = make_sales_order(order.name)
+		sales_order.items[0].qty = 60
+		sales_order.submit()
+		sales_order = make_sales_order(order.name)
+		self.assertEqual([d.qty for d in sales_order.items], [40])
+		sales_order.submit()
+
+		create_work_order(order.name)
+		order.reload()
+		self.assertEqual((order.per_ordered, order.per_work_ordered, order.status), (100, 100, "To Produce"))
+		self.assertCountEqual(get_work_orders(order), [(READY_FABRIC, 60), (READY_FABRIC, 40)])
+
+	def test_require_packing_after_submit(self):
+		order = make_produced_pretreatment_order(100)
+		self.assertRaisesRegex(frappe.ValidationError, "no Work Orders to be packed", make_packing_slip, order.name)
+
+		order.packing_slip_required = 1
+		order.save()
+		order.reload()
+		self.assertEqual((order.packing_status, order.status), ("To Pack", "To Deliver"))
+
+		pack(make_packing_slip(order.name), 85)
+		order.reload()
+		self.assertEqual((order.per_packed, order.packing_status), (85, "To Pack"))
+
+		# Not once it's packed
+		order.packing_slip_required = 0
+		self.assertRaises(frappe.UpdateAfterSubmitError, order.save)
+
+		rejection = make_fabric_reconciliation_entry(order.name, "Material Transfer")
+		self.assertEqual(rejection.items[0].qty, 15)
+		rejection.items[0].t_warehouse = REJECTED_WAREHOUSE
+		rejection.submit()
+		order.reload()
+		self.assertEqual((order.per_rejected, order.packing_status), (15, "Packed"))
+
+	def test_no_delivery_after_submit(self):
+		order = make_produced_pretreatment_order(100)
+		sales_order = frappe.db.get_value("Sales Order Item", {"pretreatment_order": order.name}, "parent")
+		self.assertEqual(frappe.db.get_value("Sales Order", sales_order, "delivery_status"), "To Deliver")
+
+		# As in a new request
+		frappe.db.value_cache.clear()
+		order.delivery_required = 0
+		order.save()
+		order.reload()
+		self.assertEqual((order.delivery_status, order.status), ("Not Applicable", "Completed"))
+		self.assertEqual(frappe.db.get_value("Sales Order", sales_order, "delivery_status"), "Not Applicable")
+
+	def test_create_coating_orders(self):
+		make_coating_warehouse_rule()
+		order = make_pretreatment_order()
+		order.submit()
+
+		create_coating_orders(order.name)
+		coating_order = frappe.get_doc("Coating Order", {"pretreatment_order": order.name})
+		self.assertEqual((coating_order.fabric_item, coating_order.qty), (READY_FABRIC, 100))
+		self.assertEqual(
+			(coating_order.company, coating_order.fabric_warehouse, coating_order.source_warehouse, coating_order.fg_warehouse),
+			(order.company, order.fg_warehouse, FABRIC_WAREHOUSE, FG_WAREHOUSE),
+		)
+		self.assertRaisesRegex(frappe.ValidationError, "No pending Coating Orders", create_coating_orders, order.name)
 
 	def test_consumption_by_fabric_weight(self):
 		bleaching_item = make_textile_item("_Test Textile Bleaching By Weight", "Process Component",

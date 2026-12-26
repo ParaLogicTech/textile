@@ -16,6 +16,7 @@ FG_WAREHOUSE = "_Test Warehouse 2 - _TC"
 REJECTED_WAREHOUSE = "_Test Rejected Warehouse - _TC"
 
 CUSTOMER = "_Test Customer"
+OTHER_CUSTOMER = "_Test Customer 1"
 CUSTOMER_GROUP = "_Test Customer Group"
 PRICE_LIST = "_Test Price List"
 OTHER_PRICE_LIST = "_Test Price List 2"
@@ -81,6 +82,9 @@ class TextileTestCase(FrappeTestCase):
 		self.addCleanup(frappe.clear_cache)
 		self.addCleanup(frappe.db.rollback, save_point="before_textile_test")
 		self.addCleanup(frappe.set_user, "Administrator")
+		# An error while starting an order leaves these set for the rest of the request
+		for flag in ("skip_print_order_status_update", "skip_pretreatment_order_status_update"):
+			self.addCleanup(frappe.flags.pop, flag, None)
 
 
 def make_fabric(item_code, textile_item_type, **values):
@@ -108,6 +112,17 @@ def make_component_bom(component):
 	"""Process components are made from a chemical, one for one"""
 	make_item(CHEMICAL, {"item_group": "_Test Item Group", "stock_uom": "Meter", "is_stock_item": 1})
 	return make_bom(item=component, raw_materials=[CHEMICAL], rate=1, currency="INR")
+
+
+def make_coating_warehouse_rule():
+	frappe.get_doc({
+		"doctype": "Item Default Rule",
+		"item_default_rule_name": "_Test Textile Coating Warehouses",
+		"company": COMPANY,
+		"textile_item_type": "Ready Fabric",
+		"default_rm_warehouse": FABRIC_WAREHOUSE,
+		"default_coating_fg_warehouse": FG_WAREHOUSE,
+	}).insert()
 
 
 def make_order(doctype, **values):
@@ -162,7 +177,13 @@ def get_or_insert(doctype, name, name_field, **values):
 	return name
 
 
-def make_design_image(width, height):
+def make_internal_customer():
+	return get_or_insert("Customer", "_Test Textile Internal Customer", "customer_name",
+		customer_group=CUSTOMER_GROUP, customer_type="Company", territory="_Test Territory",
+		is_internal_customer=1, represents_company=COMPANY, companies=[{"company": COMPANY}])
+
+
+def make_design_image(width, height, **values):
 	"""Its size is in inches: a design has 10 pixels per inch"""
 	content = io.BytesIO()
 	Image.new("RGB", (width * 10, height * 10), "red").save(content, "PNG")
@@ -171,4 +192,5 @@ def make_design_image(width, height):
 		"doctype": "File",
 		"file_name": "_test_textile_design.png",
 		"content": content.getvalue(),
+		**values,
 	}).insert().file_url
