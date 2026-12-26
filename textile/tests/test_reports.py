@@ -97,6 +97,12 @@ class TestFabricReports(TextileTestCase):
 		self.assertEqual((row.production_backlog_qty, row.packing_backlog_qty, row.delivery_backlog_qty), (0, 0, 40))
 		self.assertEqual(row.most_produced_item, self.order.items[0].item_code)
 
+	def test_fabric_printing_summary_columns(self):
+		columns = fabric_printing_summary.execute({"from_date": nowdate(), "to_date": nowdate()})[0]
+		fieldnames = {d["label"]: d["fieldname"] for d in columns}
+		self.assertEqual(fieldnames["Orders Produced"], "no_of_orders_produced")
+		self.assertEqual(fieldnames["Orders Packed"], "no_of_orders_packed")
+
 	def test_fabric_ledger(self):
 		data = run(fabric_ledger, item_code=READY_FABRIC)
 		self.assertEqual((data[0].entry_type, data[-1].entry_type), ("Opening Stock", "Closing Stock"))

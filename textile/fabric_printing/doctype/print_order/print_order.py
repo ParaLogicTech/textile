@@ -1539,7 +1539,7 @@ def make_delivery_note(source_name: str, target_doc: str | Document | None = Non
 	for d in sales_orders:
 		target_doc = make_delivery_note_from_packing_slips(d.name, target_doc=target_doc, packing_filter=packing_filter)
 
-	if doc.packing_slip_required and not target_doc:
+	if doc.packing_slip_required and not target_doc.get("items"):
 		frappe.throw(_("There are no packed Sales Orders to be delivered"))
 
 	return target_doc
