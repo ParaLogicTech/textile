@@ -8,14 +8,7 @@ frappe.ui.form.on("Sales Invoice", {
 	},
 
 	refresh: function(frm) {
-		if (textile.can_check_rates("Print Pricing Rule")) {
-			frm.add_custom_button(__("Check Printing Rate"), () => textile.show_print_pricing_dialog(frm.doc.customer, frm.doc.customer_name),
-				__("Prices"));
-		}
-		if (textile.can_check_rates("Pretreatment Pricing Rule")) {
-			frm.add_custom_button(__("Check Pretreatment Rate"), () => textile.show_pretreatment_pricing_dialog(frm.doc.customer, frm.doc.customer_name),
-				__("Prices"));
-		}
+		textile.add_check_rate_buttons(frm);
 
 		if (frappe.model.can_read("Print Order") || frappe.model.can_select("Print Order")) {
 			frm.add_custom_button(__("Print Order"), function() {

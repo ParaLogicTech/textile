@@ -7,6 +7,23 @@ textile.can_check_rates = function(pricing_rule) {
 		});
 };
 
+textile.add_check_rate_buttons = function(frm) {
+	const show_dialog = (dialog) => {
+		let customer = frm.doc.customer;
+		if (frm.doc.doctype === "Quotation" && frm.doc.quotation_to === "Customer") {
+			customer = frm.doc.party_name;
+		}
+		dialog(customer, customer && frm.doc.customer_name);
+	};
+
+	if (textile.can_check_rates("Print Pricing Rule")) {
+		frm.add_custom_button(__("Check Printing Rate"), () => show_dialog(textile.show_print_pricing_dialog), __("Prices"));
+	}
+	if (textile.can_check_rates("Pretreatment Pricing Rule")) {
+		frm.add_custom_button(__("Check Pretreatment Rate"), () => show_dialog(textile.show_pretreatment_pricing_dialog), __("Prices"));
+	}
+};
+
 // Print Pricing Check Dialog
 textile.show_print_pricing_dialog = function(customer, customer_name) {
 	let doc = {
