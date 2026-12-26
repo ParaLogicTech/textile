@@ -360,7 +360,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 	get_fabric_item_defaults() {
 		if (this.frm.doc.company) {
 			return frappe.call({
-				method: "textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.get_fabric_item_defaults",
+				method: "textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.get_fabric_item_defaults_for_form",
 				args: {
 					company: this.frm.doc.company,
 					greige_fabric_item: this.frm.doc.greige_fabric_item,
@@ -380,7 +380,7 @@ textile.PretreatmentOrder = class PretreatmentOrder extends textile.TextileOrder
 
 		if (this.frm.doc[fabric_field]) {
 			return this.frm.call({
-				method: "textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.get_fabric_item_details",
+				method: "textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order.get_fabric_item_details_for_form",
 				args: {
 					fabric_item: this.frm.doc[fabric_field],
 					prefix: prefix,

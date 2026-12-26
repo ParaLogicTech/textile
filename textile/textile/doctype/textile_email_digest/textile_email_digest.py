@@ -13,7 +13,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, cint, cstr, getdate, now_datetime, validate_email_address
 
 from textile.fabric_printing.report.fabric_printing_summary.fabric_printing_summary import FabricPrintingSummary
-from textile.utils import get_rotated_image
+from textile.rotated_image import get_or_make_rotated_image
 
 
 class TextileEmailDigest(Document):
@@ -120,7 +120,8 @@ class TextileEmailDigest(Document):
 				)
 				context.daily_totals["most_produced_item_image_src"] = f"src='{context.daily_totals.most_produced_item_image_rotated}'"
 			else:
-				context.daily_totals["most_produced_item_image_rotated"] = get_rotated_image(context.daily_totals.most_produced_item_image, get_path=True)
+				context.daily_totals["most_produced_item_image_rotated"] = get_or_make_rotated_image(
+					context.daily_totals.most_produced_item_image)
 				context.daily_totals["most_produced_item_image_src"] = f"embed='{context.daily_totals.most_produced_item_image_rotated}'"
 
 		return context
