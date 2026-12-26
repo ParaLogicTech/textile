@@ -4,6 +4,7 @@ import frappe
 from frappe.permissions import add_user_permission
 from frappe.tests.utils import FrappeTestCase
 
+from textile.controllers.textile_order import reassign_customer
 from textile.fabric_pretreatment.doctype.pretreatment_order import pretreatment_order
 from textile.fabric_pretreatment.doctype.pretreatment_order.test_pretreatment_order import make_pretreatment_order
 from textile.fabric_pretreatment.doctype.pretreatment_pricing_rule.pretreatment_pricing_rule import (
@@ -18,11 +19,13 @@ from textile.tests.utils import (
 	COATING,
 	COMPANY,
 	CUSTOMER,
+	OTHER_CUSTOMER,
 	PRICE_LIST,
 	PRINT_PROCESS,
 	PRINTED_DESIGN,
 	READY_FABRIC,
 	TextileTestCase,
+	add_stock,
 	make_component_bom,
 	make_design_image,
 )
@@ -121,6 +124,30 @@ class TestDeskUserPermissions(TextileTestCase):
 		self.set_roles("Print Sales User")
 		self.as_user(print_order.update_status, self.print_order.name, "Closed")
 		self.assertEqual(self.print_order.db_get("status"), "Closed")
+
+	def test_role_allowed_to_reassign_customer(self):
+		frappe.db.set_single_value("Fabric Printing Settings", "role_allowed_to_reassign_customer", "Accounts Manager")
+		self.set_roles("Print Sales User")
+		with self.assertRaisesRegex(frappe.ValidationError, "do not have permission to reassign"):
+			self.as_user(reassign_customer, "Print Order", self.print_order.name, OTHER_CUSTOMER)
+
+		frappe.db.set_single_value("Fabric Printing Settings", "role_allowed_to_reassign_customer", "Print Sales User")
+		self.as_user(reassign_customer, "Print Order", self.print_order.name, OTHER_CUSTOMER)
+		self.assertEqual(self.print_order.db_get("customer"), OTHER_CUSTOMER)
+
+	def test_work_orders_and_stock_entries_of_orders(self):
+		"""Only for the roles that work on that kind of order"""
+		add_stock(READY_FABRIC, 100)
+		print_order.start_print_order(self.print_order.name, fabric_transfer_qty=100)
+		filters = {"print_order": self.print_order.name}
+
+		for doctype, role in (("Work Order", "Manufacturing User"), ("Stock Entry", "Stock User")):
+			doc = frappe.get_doc(doctype, filters)
+			for roles, allowed in (([role], False), ([role, "Print Production User"], True)):
+				with self.subTest(doctype=doctype, roles=roles):
+					self.set_roles(*roles)
+					self.assertEqual(bool(self.as_user(frappe.get_list, doctype, filters=filters)), allowed)
+					self.assertEqual(bool(doc.has_permission("read", user=self.user)), allowed)
 
 	def test_create_work_orders_without_write(self):
 		"""Reading the order is enough here: Work Orders check their own permissions"""

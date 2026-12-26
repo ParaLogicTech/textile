@@ -16,6 +16,7 @@ FG_WAREHOUSE = "_Test Warehouse 2 - _TC"
 REJECTED_WAREHOUSE = "_Test Rejected Warehouse - _TC"
 
 CUSTOMER = "_Test Customer"
+OTHER_CUSTOMER = "_Test Customer 1"
 CUSTOMER_GROUP = "_Test Customer Group"
 PRICE_LIST = "_Test Price List"
 OTHER_PRICE_LIST = "_Test Price List 2"
@@ -160,6 +161,12 @@ def get_or_insert(doctype, name, name_field, **values):
 		frappe.get_doc({"doctype": doctype, name_field: name, **values}).insert()
 
 	return name
+
+
+def make_internal_customer():
+	return get_or_insert("Customer", "_Test Textile Internal Customer", "customer_name",
+		customer_group=CUSTOMER_GROUP, customer_type="Company", territory="_Test Territory",
+		is_internal_customer=1, represents_company=COMPANY, companies=[{"company": COMPANY}])
 
 
 def make_design_image(width, height, **values):
