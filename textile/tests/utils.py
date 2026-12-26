@@ -16,6 +16,7 @@ FG_WAREHOUSE = "_Test Warehouse 2 - _TC"
 REJECTED_WAREHOUSE = "_Test Rejected Warehouse - _TC"
 
 CUSTOMER = "_Test Customer"
+OTHER_CUSTOMER = "_Test Customer 1"
 CUSTOMER_GROUP = "_Test Customer Group"
 PRICE_LIST = "_Test Price List"
 OTHER_PRICE_LIST = "_Test Price List 2"
@@ -81,6 +82,9 @@ class TextileTestCase(FrappeTestCase):
 		self.addCleanup(frappe.clear_cache)
 		self.addCleanup(frappe.db.rollback, save_point="before_textile_test")
 		self.addCleanup(frappe.set_user, "Administrator")
+		# An error while starting an order leaves these set for the rest of the request
+		for flag in ("skip_print_order_status_update", "skip_pretreatment_order_status_update"):
+			self.addCleanup(frappe.flags.pop, flag, None)
 
 
 def make_fabric(item_code, textile_item_type, **values):
@@ -160,6 +164,12 @@ def get_or_insert(doctype, name, name_field, **values):
 		frappe.get_doc({"doctype": doctype, name_field: name, **values}).insert()
 
 	return name
+
+
+def make_internal_customer():
+	return get_or_insert("Customer", "_Test Textile Internal Customer", "customer_name",
+		customer_group=CUSTOMER_GROUP, customer_type="Company", territory="_Test Territory",
+		is_internal_customer=1, represents_company=COMPANY, companies=[{"company": COMPANY}])
 
 
 def make_design_image(width, height, **values):
