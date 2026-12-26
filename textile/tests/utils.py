@@ -82,6 +82,9 @@ class TextileTestCase(FrappeTestCase):
 		self.addCleanup(frappe.clear_cache)
 		self.addCleanup(frappe.db.rollback, save_point="before_textile_test")
 		self.addCleanup(frappe.set_user, "Administrator")
+		# An error while starting an order leaves these set for the rest of the request
+		for flag in ("skip_print_order_status_update", "skip_pretreatment_order_status_update"):
+			self.addCleanup(frappe.flags.pop, flag, None)
 
 
 def make_fabric(item_code, textile_item_type, **values):
@@ -109,6 +112,17 @@ def make_component_bom(component):
 	"""Process components are made from a chemical, one for one"""
 	make_item(CHEMICAL, {"item_group": "_Test Item Group", "stock_uom": "Meter", "is_stock_item": 1})
 	return make_bom(item=component, raw_materials=[CHEMICAL], rate=1, currency="INR")
+
+
+def make_coating_warehouse_rule():
+	frappe.get_doc({
+		"doctype": "Item Default Rule",
+		"item_default_rule_name": "_Test Textile Coating Warehouses",
+		"company": COMPANY,
+		"textile_item_type": "Ready Fabric",
+		"default_rm_warehouse": FABRIC_WAREHOUSE,
+		"default_coating_fg_warehouse": FG_WAREHOUSE,
+	}).insert()
 
 
 def make_order(doctype, **values):

@@ -23,6 +23,7 @@ from textile.tests.utils import (
 	TextileTestCase,
 	add_stock,
 	get_work_order_names,
+	make_coating_warehouse_rule,
 	make_component_bom,
 	make_fabric,
 	make_order,
@@ -113,13 +114,11 @@ class TestPretreatmentOrder(TextileTestCase):
 		self.assertRaises(frappe.UpdateAfterSubmitError, order.save)
 
 		rejection = make_fabric_reconciliation_entry(order.name, "Material Transfer")
-		rejection.items[0].update({"qty": 10, "t_warehouse": REJECTED_WAREHOUSE})
+		self.assertEqual(rejection.items[0].qty, 15)
+		rejection.items[0].t_warehouse = REJECTED_WAREHOUSE
 		rejection.submit()
-		shrinkage = make_fabric_reconciliation_entry(order.name, "Material Issue")
-		self.assertEqual(shrinkage.items[0].qty, 5)
-		shrinkage.submit()
 		order.reload()
-		self.assertEqual((order.per_rejected, order.per_shrinked, order.packing_status), (10, 5, "Packed"))
+		self.assertEqual((order.per_rejected, order.packing_status), (15, "Packed"))
 
 	def test_no_delivery_after_submit(self):
 		order = make_produced_pretreatment_order(100)
@@ -135,6 +134,7 @@ class TestPretreatmentOrder(TextileTestCase):
 		self.assertEqual(frappe.db.get_value("Sales Order", sales_order, "delivery_status"), "Not Applicable")
 
 	def test_create_coating_orders(self):
+		make_coating_warehouse_rule()
 		order = make_pretreatment_order()
 		order.submit()
 

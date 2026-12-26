@@ -41,7 +41,8 @@ class TestDesignImages(TextileTestCase):
 		file = frappe.get_doc("File", {"file_url": self.image_url})
 		file.is_private = 1
 		file.save()
-		self.addCleanup(delete_file, file.file_url)
+		# The class's rollback moves the file back
+		frappe.db.after_rollback.add(lambda: delete_file(self.image_url))
 		self.assertIsNone(file.db_get("rotated_image"))
 
 	def test_missing_image(self):

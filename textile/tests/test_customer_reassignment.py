@@ -14,6 +14,7 @@ from textile.tests.utils import (
 	PRICE_LIST,
 	READY_FABRIC,
 	TextileTestCase,
+	make_coating_warehouse_rule,
 	make_internal_customer,
 	pack,
 	produce,
@@ -42,6 +43,7 @@ class TestCustomerReassignment(TextileTestCase):
 
 	def test_pretreatment_order(self):
 		order = make_produced_pretreatment_order(100)
+		make_coating_warehouse_rule()
 		pretreatment_order.create_coating_orders(order.name)
 
 		reassign_customer("Pretreatment Order", order.name, OTHER_CUSTOMER)

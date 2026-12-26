@@ -73,7 +73,7 @@ class TestTextileItems(TextileTestCase):
 		assert_invalid("Process Component is mandatory", "Process Component")
 
 	def test_fabric_of_an_order_keeps_its_type(self):
-		make_pretreatment_order().insert()
+		make_pretreatment_order().submit()
 		fabric = frappe.get_doc("Item", READY_FABRIC)
 		fabric.textile_item_type = "Greige Fabric"
 		self.assertRaisesRegex(frappe.ValidationError, "can not change the value of", fabric.save)
