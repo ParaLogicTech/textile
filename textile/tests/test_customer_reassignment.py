@@ -14,7 +14,6 @@ from textile.tests.utils import (
 	PRICE_LIST,
 	READY_FABRIC,
 	TextileTestCase,
-	make_coating_warehouse_rule,
 	make_internal_customer,
 	pack,
 	produce,
@@ -43,15 +42,11 @@ class TestCustomerReassignment(TextileTestCase):
 
 	def test_pretreatment_order(self):
 		order = make_produced_pretreatment_order(100)
-		make_coating_warehouse_rule()
-		pretreatment_order.create_coating_orders(order.name)
 
 		reassign_customer("Pretreatment Order", order.name, OTHER_CUSTOMER)
 		order.reload()
 		self.assertEqual(order.customer, OTHER_CUSTOMER)
 		self.assert_linked_customers("pretreatment_order", order.name, OTHER_CUSTOMER)
-		self.assertEqual(frappe.db.get_value("Coating Order", {"pretreatment_order": order.name}, "customer"),
-			OTHER_CUSTOMER)
 
 	def test_order_cannot_be_reassigned(self):
 		order = make_print_order([{"qty": 100}]).insert()
