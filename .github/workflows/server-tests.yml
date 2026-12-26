@@ -150,7 +150,7 @@ jobs:
 
     # As in the frappe fork's CI, only version-15's runs (pushes, the weekly run) collect coverage
     env:
-      WITH_COVERAGE: ${{ github.ref == 'refs/heads/version-15' && github.event_name != 'pull_request' }}
+      WITH_COVERAGE: true
 
     services:
       mariadb:
