@@ -76,6 +76,15 @@ class TestPretreatmentOrder(TextileTestCase):
 		order = make_produced_pretreatment_order(100, packing_slip_required=1)
 		self.assertRaisesRegex(frappe.ValidationError, "no packed Sales Orders", make_delivery_note, order.name)
 
+	def test_sales_order_in_another_warehouse(self):
+		order = make_pretreatment_order()
+		order.submit()
+
+		sales_order = make_sales_order(order.name)
+		sales_order.set_warehouse = FABRIC_WAREHOUSE
+		sales_order.items[0].warehouse = FABRIC_WAREHOUSE
+		self.assertRaisesRegex(frappe.ValidationError, f"Warehouse must be {FG_WAREHOUSE}", sales_order.insert)
+
 	def test_each_step_by_hand(self):
 		make_component_bom(BLEACHING)
 		order = make_pretreatment_order()
