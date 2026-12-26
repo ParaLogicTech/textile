@@ -186,8 +186,8 @@ class TestDeskUserPermissions(TextileTestCase):
 		for method, item_code in ((get_printing_rate_breakup, PRINTED_DESIGN), (get_pretreatment_rate_breakup, READY_FABRIC)):
 			self.set_roles("Print Sales User")
 			self.assert_refused(method, item_code, PRICE_LIST, CUSTOMER)
-			# Invoice User reads the pricing rules, Cashier only creates Sales Invoices
-			for role in ("Invoice User", "Cashier"):
+			# Invoice User reads the pricing rules, Sales User only creates Quotations and Sales Orders
+			for role in ("Invoice User", "Sales User"):
 				self.set_roles(role)
 				self.as_user(method, item_code, PRICE_LIST, CUSTOMER)
 
