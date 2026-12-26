@@ -1400,6 +1400,7 @@ def create_coating_orders(source_name: str):
 
 def make_coating_order(pretreatment_order, qty, uom=None, batch_no=None):
 	doc = frappe.new_doc("Coating Order")
+	doc.company = pretreatment_order.company
 	doc.pretreatment_order = pretreatment_order.name
 	doc.customer = pretreatment_order.customer
 	doc.is_fabric_provided_by_customer = pretreatment_order.is_fabric_provided_by_customer
