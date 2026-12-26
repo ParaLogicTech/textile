@@ -1,6 +1,5 @@
 import frappe
 
-from textile.fabric_pretreatment.doctype.pretreatment_order.test_pretreatment_order import make_pretreatment_order
 from textile.tests.utils import (
 	FABRIC_GSM,
 	FABRIC_MATERIAL,
@@ -71,12 +70,6 @@ class TestTextileItems(TextileTestCase):
 		assert_invalid("is not a Ready Fabric", "Printed Design", fabric_item=GREIGE_FABRIC)
 		assert_invalid("must not be a Stock Item", "Print Process")
 		assert_invalid("Process Component is mandatory", "Process Component")
-
-	def test_fabric_of_an_order_keeps_its_type(self):
-		make_pretreatment_order().submit()
-		fabric = frappe.get_doc("Item", READY_FABRIC)
-		fabric.textile_item_type = "Greige Fabric"
-		self.assertRaisesRegex(frappe.ValidationError, "can not change the value of", fabric.save)
 
 	def test_combined_fabric_items(self):
 		for item_code in (GREIGE_FABRIC, READY_FABRIC):

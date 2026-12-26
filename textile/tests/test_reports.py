@@ -130,6 +130,7 @@ class TestFabricReports(TextileTestCase):
 		self.assertEqual([d.entry_type for d in data[1:-1]], ["Fabric Receipt", "Delivery"])
 
 	def test_fabric_ledger_of_rejected_fabric(self):
+		frappe.db.set_value("Warehouse", REJECTED_WAREHOUSE, "stock_type", "Rejected")
 		order = make_and_start_print_order(50)
 		produce(order, 50)
 		rejection = make_fabric_reconciliation_entry(order.name, "Material Transfer")
