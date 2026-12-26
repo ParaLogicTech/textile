@@ -16,6 +16,8 @@ from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order i
 from textile.tests.utils import (
 	BLEACHING,
 	CHEMICAL,
+	FABRIC_WAREHOUSE,
+	FG_WAREHOUSE,
 	GREIGE_FABRIC,
 	READY_FABRIC,
 	REJECTED_WAREHOUSE,
@@ -140,8 +142,11 @@ class TestPretreatmentOrder(TextileTestCase):
 
 		create_coating_orders(order.name)
 		coating_order = frappe.get_doc("Coating Order", {"pretreatment_order": order.name})
-		self.assertEqual((coating_order.company, coating_order.fabric_item, coating_order.qty, coating_order.fabric_warehouse),
-			(order.company, READY_FABRIC, 100, order.fg_warehouse))
+		self.assertEqual((coating_order.fabric_item, coating_order.qty), (READY_FABRIC, 100))
+		self.assertEqual(
+			(coating_order.company, coating_order.fabric_warehouse, coating_order.source_warehouse, coating_order.fg_warehouse),
+			(order.company, order.fg_warehouse, FABRIC_WAREHOUSE, FG_WAREHOUSE),
+		)
 		self.assertRaisesRegex(frappe.ValidationError, "No pending Coating Orders", create_coating_orders, order.name)
 
 	def test_consumption_by_fabric_weight(self):
