@@ -13,7 +13,10 @@ from textile.fabric_printing.doctype.print_order.print_order import (
 	make_fabric_reconciliation_entry,
 	make_packing_slip,
 )
-from textile.fabric_printing.doctype.print_order.test_print_order import make_started_print_order
+from textile.fabric_printing.doctype.print_order.test_print_order import (
+	make_and_start_print_order,
+	make_started_print_order,
+)
 from textile.fabric_printing.report.coating_production_register import coating_production_register
 from textile.fabric_printing.report.fabric_printing_summary import fabric_printing_summary
 from textile.fabric_printing.report.print_production_register import print_production_register
@@ -127,7 +130,7 @@ class TestFabricReports(TextileTestCase):
 		self.assertEqual([d.entry_type for d in data[1:-1]], ["Fabric Receipt", "Delivery"])
 
 	def test_fabric_ledger_of_rejected_fabric(self):
-		order = make_started_print_order(50)
+		order = make_and_start_print_order(50)
 		produce(order, 50)
 		rejection = make_fabric_reconciliation_entry(order.name, "Material Transfer")
 		rejection.items[0].update({"qty": 10, "t_warehouse": REJECTED_WAREHOUSE})

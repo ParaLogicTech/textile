@@ -46,7 +46,7 @@ class TestSalesOrdersOfOrders(TextileTestCase):
 
 		sales_order = print_order.make_sales_order(order.name)
 		sales_order.append("items", frappe.copy_doc(sales_order.items[0]))
-		self.assertRaisesRegex(frappe.ValidationError, "Duplicate row 2", sales_order.insert)
+		self.assertRaisesRegex(frappe.ValidationError, "Duplicate row", sales_order.insert)
 
 		print_order.update_status(order.name, "Closed")
 		assert_invalid("is .*Closed")

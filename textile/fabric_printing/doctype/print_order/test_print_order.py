@@ -371,10 +371,13 @@ def make_print_order(items, **values):
 
 
 def make_started_print_order(qty):
-	add_stock(READY_FABRIC, qty)
 	make_item_price(READY_FABRIC, PRICE_LIST, 40)
 	make_print_pricing_rule(100)
+	return make_and_start_print_order(qty)
 
+
+def make_and_start_print_order(qty):
+	add_stock(READY_FABRIC, qty)
 	order = make_print_order([{"qty": qty}], packing_slip_required=1)
 	order.submit()
 	start_print_order(order.name, fabric_transfer_qty=qty)
