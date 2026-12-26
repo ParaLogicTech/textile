@@ -2,8 +2,9 @@ frappe.provide("textile");
 
 textile.can_check_rates = function(pricing_rule) {
 	return frappe.model.can_read(pricing_rule)
-		|| frappe.model.can_create("Sales Invoice")
-		|| frappe.model.can_write("Sales Invoice");
+		|| ["Quotation", "Sales Order", "Sales Invoice"].some((doctype) => {
+			return frappe.model.can_create(doctype) || frappe.model.can_write(doctype);
+		});
 };
 
 // Print Pricing Check Dialog
