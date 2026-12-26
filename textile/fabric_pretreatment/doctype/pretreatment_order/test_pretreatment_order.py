@@ -2,6 +2,7 @@ import frappe
 from erpnext.manufacturing.doctype.work_order.work_order import make_stock_entry as make_work_order_stock_entry
 
 from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order import (
+	create_coating_orders,
 	create_ready_fabric_bom,
 	create_work_order,
 	make_delivery_note,
@@ -15,6 +16,8 @@ from textile.fabric_pretreatment.doctype.pretreatment_order.pretreatment_order i
 from textile.tests.utils import (
 	BLEACHING,
 	CHEMICAL,
+	FABRIC_WAREHOUSE,
+	FG_WAREHOUSE,
 	GREIGE_FABRIC,
 	READY_FABRIC,
 	REJECTED_WAREHOUSE,
@@ -22,6 +25,7 @@ from textile.tests.utils import (
 	TextileTestCase,
 	add_stock,
 	get_work_order_names,
+	make_coating_warehouse_rule,
 	make_component_bom,
 	make_fabric,
 	make_order,
@@ -130,6 +134,20 @@ class TestPretreatmentOrder(TextileTestCase):
 		order.reload()
 		self.assertEqual((order.delivery_status, order.status), ("Not Applicable", "Completed"))
 		self.assertEqual(frappe.db.get_value("Sales Order", sales_order, "delivery_status"), "Not Applicable")
+
+	def test_create_coating_orders(self):
+		make_coating_warehouse_rule()
+		order = make_pretreatment_order()
+		order.submit()
+
+		create_coating_orders(order.name)
+		coating_order = frappe.get_doc("Coating Order", {"pretreatment_order": order.name})
+		self.assertEqual((coating_order.fabric_item, coating_order.qty), (READY_FABRIC, 100))
+		self.assertEqual(
+			(coating_order.company, coating_order.fabric_warehouse, coating_order.source_warehouse, coating_order.fg_warehouse),
+			(order.company, order.fg_warehouse, FABRIC_WAREHOUSE, FG_WAREHOUSE),
+		)
+		self.assertRaisesRegex(frappe.ValidationError, "No pending Coating Orders", create_coating_orders, order.name)
 
 	def test_consumption_by_fabric_weight(self):
 		bleaching_item = make_textile_item("_Test Textile Bleaching By Weight", "Process Component",
