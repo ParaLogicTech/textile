@@ -61,6 +61,10 @@ class TestPretreatmentOrder(TextileTestCase):
 		self.assertEqual([(d.item_code, d.qty, d.pretreatment_order) for d in invoice.items],
 			[(READY_FABRIC, 100, order.name)])
 
+	def test_deliver_before_packing(self):
+		order = make_produced_pretreatment_order(100, packing_slip_required=1)
+		self.assertRaisesRegex(frappe.ValidationError, "no packed Sales Orders", make_delivery_note, order.name)
+
 	def test_consumption_by_fabric_weight(self):
 		bleaching_item = make_textile_item("_Test Textile Bleaching By Weight", "Process Component",
 			process_component="Bleaching", consumption_by_fabric_weight=1, stock_uom="Gram").name
@@ -121,12 +125,12 @@ def make_pretreatment_order(**values):
 	})
 
 
-def make_produced_pretreatment_order(qty):
+def make_produced_pretreatment_order(qty, **values):
 	make_component_bom(BLEACHING)
 	for item_code in (GREIGE_FABRIC, BLEACHING, CHEMICAL):
 		add_stock(item_code, qty)
 
-	order = make_pretreatment_order(qty=qty, delivery_required=1)
+	order = make_pretreatment_order(qty=qty, delivery_required=1, **values)
 	order.submit()
 	start_pretreatment_order(order.name)
 
