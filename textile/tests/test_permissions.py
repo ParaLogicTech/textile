@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.core.doctype.file.utils import delete_file
 from frappe.permissions import add_user_permission
 from frappe.tests.utils import FrappeTestCase
 
@@ -39,15 +40,18 @@ class TestPermissions(FrappeTestCase):
 		frappe.is_whitelisted(get_rotated_image)
 
 	def test_private_images_are_not_for_website_users(self):
+		"""Not even their own"""
+		user = get_website_user()
 		image = frappe.get_doc({
 			"doctype": "File",
 			"file_name": "_test_textile_private_image.png",
 			"content": "private image",
 			"is_private": 1,
 		}).insert()
+		image.db_set("owner", user)
 
 		self.addCleanup(frappe.set_user, "Administrator")
-		frappe.set_user(get_website_user())
+		frappe.set_user(user)
 		self.assertRaises(frappe.PermissionError, get_rotated_image, image.file_url)
 
 
@@ -173,17 +177,23 @@ class TestDeskUserPermissions(TextileTestCase):
 		image_url = make_design_image(2, 4, is_private=1, attached_to_doctype="Print Order",
 			attached_to_name=self.print_order.name)
 
-		# Another File of the same image, on a document the user can't read either
+		# Another File of the same image
 		make_design_image(2, 4, is_private=1, attached_to_doctype="Pretreatment Order",
 			attached_to_name=self.pretreatment_order.name)
 
 		self.set_roles("Item Manager")
 		self.assertEqual(frappe.db.get_value("User", self.user, "user_type"), "System User")
 		self.assert_refused(get_rotated_image, image_url, get_path=True)
-		self.set_roles("Packing User")
-		# Making the rotated copy commits
-		with patch.object(frappe.db, "commit"):
-			self.assertIn("_rotated", self.as_user(get_rotated_image, image_url, get_path=True))
+
+		# Reading either document is enough
+		for role in ("Print Sales User", "Pretreatment Sales User"):
+			with self.subTest(role=role):
+				self.set_roles(role)
+				# Making the rotated copy commits
+				with patch.object(frappe.db, "commit"):
+					rotated_image_url = self.as_user(get_rotated_image, image_url, get_path=True)
+				self.addCleanup(delete_file, rotated_image_url)
+				self.assertIn("_rotated", rotated_image_url)
 
 	def set_roles(self, *roles):
 		user = frappe.get_doc("User", self.user)
