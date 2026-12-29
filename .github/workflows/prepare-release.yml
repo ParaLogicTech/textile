@@ -1,12 +1,9 @@
-# Daily, when version-15 has commits since the last release tag (v15.X.Y), this opens a PR that bumps __version__
+# Run by hand. When version-15 has commits since the last release tag (v15.X.Y), this opens a PR that bumps __version__
 # and adds the release notes for System Managers (.github/helper/release_notes.py). Merging it publishes the GitHub
 # release (publish-release.yml).
 name: Prepare Release
 
 on:
-  schedule:
-    # 03:00 UTC daily
-    - cron: "0 3 * * *"
   workflow_dispatch:
 
 permissions:
